@@ -20,6 +20,7 @@ import progresoRutas from './routes/progreso.routes.js';
 import dashboardRutas from './routes/dashboard.routes.js';
 import reportesRutas from './routes/reportes.routes.js';
 import alertasRutas from './routes/alertas.routes.js';
+import privacidadRutas from './routes/privacidad.routes.js';
 import { errorHandler } from './middlewares/error-handler.js';
 
 
@@ -53,6 +54,8 @@ app.use('/api/dashboard', dashboardRutas);
 // Sprint 4: reportes y alertas de vencimiento.
 app.use('/api/reports', reportesRutas);
 app.use('/api/alerts', alertasRutas);
+// Sprint 5: aviso de privacidad.
+app.use('/api/privacidad', privacidadRutas);
 
 // 404 con envolvente estándar.
 app.use((req, res) => {

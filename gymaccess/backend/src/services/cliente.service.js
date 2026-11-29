@@ -10,6 +10,12 @@ import * as objetivoModelo from '../models/objetivo.model.js';
 import * as progresoModelo from '../models/progreso.model.js';
 import { objetivoPublico } from './objetivo.service.js';
 import { progresoPublico } from './progreso.service.js';
+import {
+  auditarEliminacionBiometrica,
+  registrarAceptacion,
+  validarAceptacion,
+} from './consentimiento.service.js';
+import { conTransaccion } from '../utils/transaccion.js';
 import { AppError, codigosError } from '../utils/errors.js';
 
 const MENSAJE_NO_ENCONTRADO = 'El cliente no existe.';
@@ -29,7 +35,10 @@ function normalizarContacto(valor) {
   return valor === '' || valor === undefined ? null : valor;
 }
 
-export async function crearCliente(datos) {
+export async function crearCliente(datos, usuario) {
+  // Sin consentimiento sobre la versión vigente no se crea nada (FR-010).
+  const version = validarAceptacion(datos.consentimiento);
+
   const propuesta = {
     nombre_completo: datos.nombre_completo,
     telefono: normalizarContacto(datos.telefono),
@@ -41,15 +50,31 @@ export async function crearCliente(datos) {
     throw errorDuplicado(coincidencia);
   }
 
-  const id = await clienteModelo.crear({
-    ...propuesta,
-    notas: normalizarContacto(datos.notas),
-    usuario_id: datos.usuario_id ?? null,
+  // Alta, consentimiento y auditoría: todo o nada (FR-011).
+  const id = await conTransaccion(async (conexion) => {
+    const nuevoId = await clienteModelo.crear(
+      {
+        ...propuesta,
+        notas: normalizarContacto(datos.notas),
+        usuario_id: datos.usuario_id ?? null,
+      },
+      conexion
+    );
+    await registrarAceptacion(
+      {
+        clienteId: nuevoId,
+        tipo: 'datos_personales',
+        version,
+        registradoPor: usuario.id,
+      },
+      conexion
+    );
+    return nuevoId;
   });
   return clienteModelo.findById(id);
 }
 
-export async function modificarCliente(id, cambios) {
+export async function modificarCliente(id, cambios, usuario) {
   const actual = await clienteModelo.findById(id);
   if (!actual) {
     throw new AppError(codigosError.NO_ENCONTRADO, MENSAJE_NO_ENCONTRADO, 404);
@@ -84,12 +109,20 @@ export async function modificarCliente(id, cambios) {
   // devuelto por el modelo puede ser una referencia viva en las pruebas).
   const estadoAnterior = actual.estado;
 
-  await clienteModelo.actualizar(id, campos);
-
   // T052 / FR-022 / R-27: la baja o inactivación del cliente ELIMINA su
   // información facial (única excepción al no-DELETE). La ficha se conserva.
   if (campos.estado === 'inactivo' && estadoAnterior !== 'inactivo') {
-    await rostroModelo.eliminarPorCliente(id);
+    // Baja, borrado y auditoría: todo o nada. El bloqueo, primera sentencia,
+    // la serializa con un registro facial simultáneo (R-50).
+    await conTransaccion(async (conexion) => {
+      await clienteModelo.bloquear(actual.id, conexion);
+      await clienteModelo.actualizar(id, campos, conexion);
+      if (await rostroModelo.eliminarPorCliente(id, conexion)) {
+        await auditarEliminacionBiometrica(actual.id, 'baja del cliente', usuario.id, conexion);
+      }
+    });
+  } else {
+    await clienteModelo.actualizar(id, campos);
   }
 
   return clienteModelo.findById(id);

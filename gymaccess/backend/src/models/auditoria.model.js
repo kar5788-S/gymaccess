@@ -2,12 +2,14 @@
 // acciones críticas (FR-020). Sin operaciones de borrado.
 // `descripcion` nunca contiene datos biométricos ni sensibles (R-22).
 
-import { consultar, ejecutar } from '../config/db.js';
+import { consultar, ejecutarCon } from '../config/db.js';
 
 export const COLUMNAS_FILTRO = ['fecha', 'modulo', 'usuario_id', 'accion'];
 
-export async function crear({ usuario_id, accion, modulo, resultado, descripcion }) {
-  const resultadoInsert = await ejecutar(
+// `conexion` opcional: permite auditar dentro de una transacción (R-52).
+export async function crear({ usuario_id, accion, modulo, resultado, descripcion }, conexion) {
+  const resultadoInsert = await ejecutarCon(
+    conexion,
     `INSERT INTO auditoria (usuario_id, accion, modulo, resultado, descripcion)
      VALUES (?, ?, ?, ?, ?)`,
     [usuario_id ?? null, accion, modulo, resultado, descripcion ?? null]

@@ -9,6 +9,10 @@ import { AuthProvider } from '../context/AuthContext.jsx';
 vi.mock('../services/auth.api.js', () => ({
   iniciarSesion: vi.fn(),
 }));
+// La sesión consulta el consentimiento del personal: sin red en las pruebas.
+vi.mock('../services/privacidad.api.js', () => ({
+  miConsentimiento: vi.fn(async () => ({ requiere_aceptacion: false })),
+}));
 
 import { iniciarSesion } from '../services/auth.api.js';
 

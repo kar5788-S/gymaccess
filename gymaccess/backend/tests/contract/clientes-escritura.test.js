@@ -4,7 +4,30 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import { firmarToken } from '../../src/config/jwt.js';
 
-const estado = vi.hoisted(() => ({ clientes: [], siguienteId: 1 }));
+const estado = vi.hoisted(() => ({
+  clientes: [],
+  siguienteId: 1,
+  consentimientos: [],
+  auditorias: [],
+}));
+
+vi.mock('../../src/utils/transaccion.js', () => ({
+  conTransaccion: vi.fn(async (operacion) => operacion('conexion-prueba')),
+}));
+
+vi.mock('../../src/models/consentimiento.model.js', () => ({
+  ultimoEvento: vi.fn(async ({ clienteId, usuarioId }) => {
+    // El personal parte con el aviso aceptado.
+    if (usuarioId) return { evento: 'aceptacion', version_aviso: 1 };
+    return estado.consentimientos.filter((c) => c.cliente_id === clienteId).at(-1) ?? null;
+  }),
+  crear: vi.fn(async (datos) => estado.consentimientos.push(datos)),
+}));
+
+vi.mock('../../src/models/auditoria.model.js', () => ({
+  crear: vi.fn(async (datos) => estado.auditorias.push(datos)),
+  listar: vi.fn(async () => []),
+}));
 
 vi.mock('../../src/models/cliente.model.js', () => ({
   crear: vi.fn(async (datos) => {
@@ -39,6 +62,10 @@ vi.mock('../../src/models/cliente.model.js', () => ({
     );
   }),
   listar: vi.fn(async () => estado.clientes),
+  bloquear: vi.fn(async (id) => {
+    const c = estado.clientes.find((x) => x.id === Number(id));
+    return c ? { id: c.id, estado: c.estado ?? 'activo' } : null;
+  }),
 }));
 
 vi.mock('../../src/models/usuario.model.js', () => ({
@@ -52,6 +79,9 @@ vi.mock('../../src/models/usuario.model.js', () => ({
 }));
 
 import app from '../../src/app.js';
+import * as clienteModelo from '../../src/models/cliente.model.js';
+import * as consentimientoModelo from '../../src/models/consentimiento.model.js';
+import * as auditoriaModelo from '../../src/models/auditoria.model.js';
 
 const tokenAdmin = () =>
   firmarToken({ sub: 1, nombre: 'Admin', email: 'a@g.test', rol: 'administrador' });
@@ -65,7 +95,12 @@ const tokenCliente = () =>
 beforeEach(() => {
   estado.clientes = [];
   estado.siguienteId = 1;
+  estado.consentimientos = [];
+  estado.auditorias = [];
+  vi.clearAllMocks();
 });
+
+const CONSENTIMIENTO = { acepta: true, version_aviso: 1 };
 
 describe('POST /api/clientes', () => {
   it('crea un cliente válido con 201 (admin)', async () => {
@@ -73,6 +108,7 @@ describe('POST /api/clientes', () => {
       .post('/api/clientes')
       .set('Authorization', `Bearer ${tokenAdmin()}`)
       .send({
+        consentimiento: CONSENTIMIENTO,
         nombre_completo: 'Laura Gómez',
         telefono: '555-1111',
         correo: 'laura@g.test',
@@ -96,7 +132,7 @@ describe('POST /api/clientes', () => {
     const res = await request(app)
       .post('/api/clientes')
       .set('Authorization', `Bearer ${tokenRecep()}`)
-      .send({ nombre_completo: 'Sin Contacto' });
+      .send({ consentimiento: CONSENTIMIENTO, nombre_completo: 'Sin Contacto' });
 
     expect(res.status).toBe(400);
     expect(JSON.stringify(res.body.error.detalles)).toContain(
@@ -108,12 +144,12 @@ describe('POST /api/clientes', () => {
     await request(app)
       .post('/api/clientes')
       .set('Authorization', `Bearer ${tokenRecep()}`)
-      .send({ nombre_completo: 'Laura Gómez', telefono: '555-1111' });
+      .send({ consentimiento: CONSENTIMIENTO, nombre_completo: 'Laura Gómez', telefono: '555-1111' });
 
     const aviso = await request(app)
       .post('/api/clientes')
       .set('Authorization', `Bearer ${tokenRecep()}`)
-      .send({ nombre_completo: 'Laura Gómez', telefono: '555-1111' });
+      .send({ consentimiento: CONSENTIMIENTO, nombre_completo: 'Laura Gómez', telefono: '555-1111' });
 
     expect(aviso.status).toBe(409);
     expect(aviso.body.error.codigo).toBe('POSIBLE_DUPLICADO');
@@ -125,6 +161,7 @@ describe('POST /api/clientes', () => {
       .post('/api/clientes')
       .set('Authorization', `Bearer ${tokenRecep()}`)
       .send({
+        consentimiento: CONSENTIMIENTO,
         nombre_completo: 'Laura Gómez',
         telefono: '555-1111',
         confirmar_duplicado: true,
@@ -138,13 +175,13 @@ describe('POST /api/clientes', () => {
     const entrenador = await request(app)
       .post('/api/clientes')
       .set('Authorization', `Bearer ${tokenEntrena()}`)
-      .send({ nombre_completo: 'X', telefono: '1' });
+      .send({ consentimiento: CONSENTIMIENTO, nombre_completo: 'X', telefono: '1' });
     expect(entrenador.status).toBe(403);
 
     const cliente = await request(app)
       .post('/api/clientes')
       .set('Authorization', `Bearer ${tokenCliente()}`)
-      .send({ nombre_completo: 'Y', telefono: '2' });
+      .send({ consentimiento: CONSENTIMIENTO, nombre_completo: 'Y', telefono: '2' });
     expect(cliente.status).toBe(403);
   });
 });
@@ -154,7 +191,7 @@ describe('PUT /api/clientes/:id', () => {
     const creado = await request(app)
       .post('/api/clientes')
       .set('Authorization', `Bearer ${tokenRecep()}`)
-      .send({ nombre_completo: 'Pedro Sol', telefono: '555-3333' });
+      .send({ consentimiento: CONSENTIMIENTO, nombre_completo: 'Pedro Sol', telefono: '555-3333' });
 
     const res = await request(app)
       .put(`/api/clientes/${creado.body.datos.id}`)
@@ -180,7 +217,7 @@ describe('FR-014: sin eliminación física de clientes', () => {
     const creado = await request(app)
       .post('/api/clientes')
       .set('Authorization', `Bearer ${tokenAdmin()}`)
-      .send({ nombre_completo: 'Permanente', telefono: '555-4444' });
+      .send({ consentimiento: CONSENTIMIENTO, nombre_completo: 'Permanente', telefono: '555-4444' });
 
     const res = await request(app)
       .delete(`/api/clientes/${creado.body.datos.id}`)
@@ -188,5 +225,71 @@ describe('FR-014: sin eliminación física de clientes', () => {
 
     expect(res.status).toBe(404);
     expect(estado.clientes).toHaveLength(1);
+  });
+});
+
+describe('Consentimiento en el alta (FR-010, FR-011)', () => {
+  const alta = (extra = {}) =>
+    request(app)
+      .post('/api/clientes')
+      .set('Authorization', `Bearer ${tokenRecep()}`)
+      .send({ nombre_completo: 'Nuevo Cliente', telefono: '555-7777', ...extra });
+
+  it.each([
+    ['sin objeto', {}],
+    ['sin aceptar', { consentimiento: { acepta: false, version_aviso: 1 } }],
+  ])('responde 400 CONSENTIMIENTO_REQUERIDO %s y no crea nada', async (_caso, extra) => {
+    const res = await alta(extra);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.codigo).toBe('CONSENTIMIENTO_REQUERIDO');
+    expect(estado.clientes).toHaveLength(0);
+  });
+
+  it('responde 400 con una versión antigua y no crea nada', async () => {
+    const res = await alta({ consentimiento: { acepta: true, version_aviso: 99 } });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.codigo).toBe('VERSION_AVISO_DESACTUALIZADA');
+    expect(estado.clientes).toHaveLength(0);
+  });
+
+  it('registra un consentimiento de datos personales auditado en la misma transacción', async () => {
+    const res = await alta({ consentimiento: CONSENTIMIENTO });
+
+    expect(res.status).toBe(201);
+    expect(estado.consentimientos).toEqual([
+      expect.objectContaining({
+        cliente_id: res.body.datos.id,
+        tipo: 'datos_personales',
+        evento: 'aceptacion',
+        version_aviso: 1,
+        registrado_por: 2,
+      }),
+    ]);
+    expect(estado.auditorias[0]).toMatchObject({ accion: 'aceptar_consentimiento' });
+    expect(clienteModelo.crear.mock.calls[0][1]).toBe('conexion-prueba');
+    expect(consentimientoModelo.crear.mock.calls[0][1]).toBe('conexion-prueba');
+    expect(auditoriaModelo.crear.mock.calls[0][1]).toBe('conexion-prueba');
+  });
+
+  it('un duplicado confirmado crea un solo consentimiento adicional', async () => {
+    await alta({ consentimiento: CONSENTIMIENTO });
+    await alta({ consentimiento: CONSENTIMIENTO });
+    expect(estado.consentimientos).toHaveLength(1);
+
+    await alta({ consentimiento: CONSENTIMIENTO, confirmar_duplicado: true });
+
+    expect(estado.consentimientos).toHaveLength(2);
+  });
+
+  it('propaga un fallo del consentimiento y responde 500', async () => {
+    const silencio = vi.spyOn(console, 'error').mockImplementation(() => {});
+    consentimientoModelo.crear.mockRejectedValueOnce(new Error('fallo'));
+
+    const res = await alta({ consentimiento: CONSENTIMIENTO });
+
+    expect(res.status).toBe(500);
+    silencio.mockRestore();
   });
 });

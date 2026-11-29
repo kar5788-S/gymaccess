@@ -30,6 +30,7 @@ const estado = vi.hoisted(() => {
     pagos: [],
     rostros: [],
     accesos: [],
+    consentimientos: [],
     filaMembresia,
   };
 });
@@ -68,6 +69,10 @@ vi.mock('../../src/models/cliente.model.js', () => ({
     ) ?? null
   ),
   listar: vi.fn(async () => estado.clientes),
+  bloquear: vi.fn(async (id) => {
+    const c = estado.clientes.find((x) => x.id === Number(id));
+    return c ? { id: c.id, estado: c.estado ?? 'activo' } : null;
+  }),
 }));
 
 vi.mock('../../src/models/tipoMembresia.model.js', () => ({
@@ -198,9 +203,16 @@ vi.mock('../../src/models/rostro.model.js', () => ({
     };
     return conDescriptor ? { ...base, descriptor_facial: r.descriptor_facial } : base;
   }),
+  // Respeta el consentimiento, como el modelo real (R-53).
   listarConDescriptor: vi.fn(async () =>
     estado.rostros
       .filter((r) => r.estado === 'activo')
+      .filter(
+        (r) =>
+          estado.consentimientos
+            .filter((c) => c.cliente_id === r.cliente_id && c.tipo === 'datos_biometricos')
+            .at(-1)?.evento === 'aceptacion'
+      )
       .map((r) => ({ cliente_id: r.cliente_id, descriptor_facial: r.descriptor_facial }))
   ),
   eliminarPorCliente: vi.fn(async (clienteId) => {
@@ -253,6 +265,23 @@ vi.mock('../../src/models/auditoria.model.js', () => ({
   listar: vi.fn(async () => []),
 }));
 
+vi.mock('../../src/models/consentimiento.model.js', () => ({
+  ultimoEvento: vi.fn(async ({ clienteId, usuarioId, tipo }) => {
+    // El personal parte con el aviso aceptado.
+    if (usuarioId) return { evento: 'aceptacion', version_aviso: 1 };
+    return (
+      estado.consentimientos
+        .filter((c) => c.cliente_id === Number(clienteId) && c.tipo === tipo)
+        .at(-1) ?? null
+    );
+  }),
+  crear: vi.fn(async (datos) => estado.consentimientos.push(datos)),
+}));
+
+vi.mock('../../src/utils/transaccion.js', () => ({
+  conTransaccion: vi.fn(async (operacion) => operacion('conexion-prueba')),
+}));
+
 import app from '../../src/app.js';
 
 const tokenAdmin = () =>
@@ -272,6 +301,7 @@ beforeEach(() => {
   estado.pagos = [];
   estado.rostros = [];
   estado.accesos = [];
+  estado.consentimientos = [];
 });
 
 // Prepara cliente con usuario, rostro, tipo y membresía viva.
@@ -288,13 +318,18 @@ async function preparar({ fechaInicio = INICIO_VIGENTE } = {}) {
       nombre_completo: 'Lucía Torres',
       telefono: '555-1234',
       usuario_id: 9,
+      consentimiento: { acepta: true, version_aviso: 1 },
     });
   expect(cliente.status).toBe(201);
 
   const rostro = await request(app)
     .post('/api/rostros')
     .set('Authorization', `Bearer ${tokenAdmin()}`)
-    .send({ cliente_id: cliente.body.datos.id, descriptor: VECTOR_LUCIA });
+    .send({
+      cliente_id: cliente.body.datos.id,
+      descriptor: VECTOR_LUCIA,
+      consentimiento: { acepta: true, version_aviso: 1 },
+    });
   expect(rostro.status).toBe(201);
 
   const tipo = await request(app)
@@ -371,6 +406,31 @@ describe('Flujo de control de acceso (SC-004, SC-005, SC-006)', () => {
     expect(res.status).toBe(200);
     expect(res.body.datos.resultado).toBe('rechazado');
     expect(res.body.datos.motivo).toBe('membresia_vencida');
+  });
+
+  it('un rostro sin consentimiento no se coteja y vuelve al aceptarlo (FR-016)', async () => {
+    const { clienteId } = await preparar();
+    estado.consentimientos = estado.consentimientos.filter(
+      (c) => c.tipo !== 'datos_biometricos'
+    );
+
+    const sinConsentimiento = await intentar(VECTOR_CERCANO);
+
+    expect(sinConsentimiento.body.datos).toMatchObject({
+      resultado: 'rechazado',
+      motivo: 'rostro_no_identificado',
+      cliente: null,
+    });
+    expect(estado.accesos).toHaveLength(1);
+
+    const aceptado = await request(app)
+      .post(`/api/clientes/${clienteId}/consentimientos`)
+      .set('Authorization', `Bearer ${tokenAdmin()}`)
+      .send({ tipo: 'datos_biometricos', acepta: true, version_aviso: 1 });
+    expect(aceptado.status).toBe(201);
+
+    const conConsentimiento = await intentar(VECTOR_CERCANO);
+    expect(conConsentimiento.body.datos.resultado).toBe('autorizado');
   });
 
   it('rostro no identificado no revela datos de terceros (HU6-5)', async () => {

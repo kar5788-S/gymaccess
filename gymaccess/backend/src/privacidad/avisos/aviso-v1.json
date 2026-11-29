@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "fecha_publicacion": "2026-11-26",
+  "titulo": "Aviso de privacidad",
+  "secciones": [
+    {
+      "titulo": "Naturaleza de este documento",
+      "parrafos": [
+        "Este aviso es una propuesta académica del proyecto GymAccess, pendiente de revisión. No constituye un dictamen jurídico.",
+        "La identidad y el domicilio del responsable del tratamiento se muestran junto a este aviso."
+      ]
+    },
+    {
+      "titulo": "Datos que recabamos",
+      "parrafos": [
+        "De los clientes: nombre completo, teléfono, correo, notas, membresías, pagos, registros de acceso y descriptor facial.",
+        "El descriptor facial es un dato biométrico y se considera un dato personal sensible. Es una representación numérica del rostro; solo se trata con el consentimiento expreso del titular.",
+        "Del personal: nombre, correo, contraseña protegida mediante hash y rol dentro del sistema."
+      ]
+    },
+    {
+      "titulo": "Finalidades",
+      "parrafos": [
+        "Los datos de los clientes se usan para administrar su registro, sus membresías y sus pagos, y para controlar el acceso al gimnasio.",
+        "El descriptor facial se usa exclusivamente para identificar al cliente en el control de acceso. No se utiliza para vigilancia ni para seguimiento de personas.",
+        "Los datos del personal se usan para autenticarlo, asignarle permisos y registrar las acciones realizadas en el sistema."
+      ]
+    },
+    {
+      "titulo": "Conservación y eliminación",
+      "parrafos": [
+        "El descriptor facial se elimina cuando se revoca el consentimiento biométrico o cuando el cliente se da de baja.",
+        "La ficha, las membresías, los pagos, los accesos y los registros de auditoría se conservan como historial administrativo.",
+        "Los consentimientos otorgados y sus revocaciones se conservan como evidencia."
+      ]
+    },
+    {
+      "titulo": "Derechos del titular y cómo ejercerlos",
+      "parrafos": [
+        "El titular puede solicitar el acceso, la rectificación, la cancelación o la oposición respecto de sus datos personales.",
+        "Para revocar el consentimiento biométrico, solicítelo en la recepción del gimnasio. Un administrador registrará la revocación y eliminará el descriptor facial.",
+        "Las solicitudes sobre datos personales se presentan en la recepción o en el domicilio del responsable indicado en este aviso."
+      ]
+    },
+    {
+      "titulo": "Cambios al aviso",
+      "parrafos": [
+        "Cada cambio de texto genera una versión nueva. Cuando eso ocurra se pedirá una nueva aceptación."
+      ]
+    }
+  ]
+}

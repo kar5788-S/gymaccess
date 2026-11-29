@@ -548,4 +548,26 @@ Detalle del cambio documentado en: `docs/reglas.md` (secciones IV y VI),
 `docs/project-context.md` (secciones 4, 6.3, 14.1, 16 y 17) y
 `gymaccess/README.md`.
 
+## Nota de ratificación pendiente — Alcance del Sprint 5 (2026-11-27)
+
+Documento preparado para su aprobación; **no modifica ningún principio** ni
+altera la versión vigente. El alcance fue autorizado por la persona responsable
+del proyecto el 2026-11-26 (`specs/005-sprint5-privacidad-consentimiento`) y
+requiere la ratificación del equipo:
+
+1. **Cuarta etapa de la base de datos** — el principio IV enuncia que la base de
+   datos se desarrolla "en dos sprints"; el Sprint 5 añade la migración
+   `005_sprint5.sql` con la tabla `consentimientos`, un registro de solo
+   inserción (sin `ALTER` sobre tablas existentes y sin seeds nuevos).
+
+La eliminación física de filas de `rostros` se amplía a la revocación del
+consentimiento biométrico (RN-S5-05), además de la baja del cliente.
+
+Si el equipo **aprueba** este alcance, deberá enmendarse el principio IV según
+el procedimiento de gobernanza, junto con lo pendiente del Sprint 3. Si **no lo
+aprueba**, deberá definirse un plan de reversión.
+
+Detalle documentado en: `docs/reglas.md` (complemento operativo del Sprint 5),
+`docs/project-context.md` y `gymaccess/README.md`.
+
 **Versión**: 1.1.0 | **Ratificada**: TODO(RATIFICATION_DATE) — pendiente de aprobación por el equipo | **Última enmienda**: 2026-10-07

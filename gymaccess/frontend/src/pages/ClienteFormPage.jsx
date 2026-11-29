@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import CasillaConsentimiento from '../components/CasillaConsentimiento.jsx';
 import { crearCliente, modificarCliente } from '../services/clientes.api.js';
 
 const VACIO = {
@@ -22,6 +23,11 @@ export default function ClienteFormPage() {
   const [error, setError] = useState('');
   const [avisoDuplicado, setAvisoDuplicado] = useState(false);
   const [confirmarDuplicado, setConfirmarDuplicado] = useState(false);
+  const [consentimiento, setConsentimiento] = useState({ acepta: false, version: null });
+  // Cada incremento recarga el aviso y desmarca la casilla.
+  const [recargarAviso, setRecargarAviso] = useState(0);
+
+  const esAlta = !form.id;
 
   function cambiar(campo, valor) {
     setForm((prev) => ({ ...prev, [campo]: valor }));
@@ -49,14 +55,19 @@ export default function ClienteFormPage() {
         await modificarCliente(token, form.id, datos);
         setMensaje(`Cliente ${form.id} actualizado correctamente.`);
       } else {
-        await crearCliente(token, datos);
+        await crearCliente(token, {
+          ...datos,
+          consentimiento: { acepta: true, version_aviso: consentimiento.version },
+        });
         setMensaje('Cliente registrado correctamente.');
+        setRecargarAviso((n) => n + 1);
       }
       setForm(VACIO);
       setAvisoDuplicado(false);
       setConfirmarDuplicado(false);
     } catch (e) {
       setError(e.message);
+      if (e.codigo === 'VERSION_AVISO_DESACTUALIZADA') setRecargarAviso((n) => n + 1);
       if (e.codigo === 'POSIBLE_DUPLICADO') {
         setAvisoDuplicado(true);
         setConfirmarDuplicado(false);
@@ -127,7 +138,11 @@ export default function ClienteFormPage() {
           </label>
         )}
 
-        <button type="submit">
+        {esAlta && (
+          <CasillaConsentimiento onCambio={setConsentimiento} recargar={recargarAviso} />
+        )}
+
+        <button type="submit" disabled={esAlta && !consentimiento.acepta}>
           {form.id ? 'Guardar cambios' : 'Registrar cliente'}
         </button>
       </form>

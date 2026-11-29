@@ -3,7 +3,14 @@
 // guarda de rol en el cliente como complemento — la autoridad real de
 // autorización sigue siendo el servidor (FR-003).
 
-import { BrowserRouter, Routes, Route, Navigate, NavLink } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  NavLink,
+  useLocation,
+} from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import Navbar from './components/Navbar.jsx';
@@ -27,6 +34,10 @@ import SeguimientoPage from './pages/SeguimientoPage.jsx';
 import MiRutinaPage from './pages/MiRutinaPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import ReportesPage from './pages/ReportesPage.jsx';
+import AvisoPrivacidadPage from './pages/AvisoPrivacidadPage.jsx';
+import PiePagina from './components/PiePagina.jsx';
+import FichaClientePage from './pages/FichaClientePage.jsx';
+import AceptarAvisoPage from './pages/AceptarAvisoPage.jsx';
 import { MODULOS } from './navigation/rutas.js';
 
 // Acceso rápido a los módulos permitidos tras iniciar sesión.
@@ -68,20 +79,66 @@ function RutaLogin() {
   return <LoginPage />;
 }
 
+// Sprint 5: lo que ve el personal en lugar de los módulos mientras no conste
+// su aceptación del aviso vigente (FR-018).
+function PuertaAviso() {
+  const { estadoAviso, errorAviso, reintentarAviso, cerrar } = useAuth();
+
+  if (estadoAviso === 'pendiente') return <AceptarAvisoPage />;
+
+  if (estadoAviso === 'error') {
+    return (
+      <section className="tarjeta">
+        <h2>No se pudo comprobar el aviso de privacidad</h2>
+        <p className="error" role="alert">
+          {errorAviso}
+        </p>
+        <div className="acciones">
+          <button type="button" onClick={reintentarAviso}>
+            Reintentar
+          </button>
+          <button type="button" className="accion" onClick={cerrar}>
+            Cerrar sesión
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  return <p role="status">Comprobando el aviso de privacidad…</p>;
+}
+
 function Aplicacion() {
-  const { sesion, cargando } = useAuth();
+  const { sesion, cargando, estadoAviso } = useAuth();
+  const { pathname } = useLocation();
 
   if (cargando) {
     return <div className="cargando-sesion">Cargando sesión…</div>;
   }
 
+  const conModulos = Boolean(sesion) && estadoAviso === 'aceptado';
+
+  // El aviso público sigue accesible aunque la aceptación esté pendiente.
+  if (sesion && !conModulos && pathname !== '/privacidad') {
+    return (
+      <div className="aplicacion">
+        <main className="contenido">
+          <PuertaAviso />
+        </main>
+        <PiePagina />
+      </div>
+    );
+  }
+
   return (
     <div className="aplicacion">
-      {sesion && <Navbar />}
+      {conModulos && <Navbar />}
       <main className="contenido">
-        {sesion && <BarraModulo />}
+        {conModulos && <BarraModulo />}
         <Routes>
           <Route path="/login" element={<RutaLogin />} />
+          {/* Sprint 5: aviso público, con y sin sesión */}
+          <Route path="/privacidad" element={<AvisoPrivacidadPage />} />
 
           <Route
             path="/"
@@ -116,6 +173,15 @@ function Aplicacion() {
             element={
               <ProtectedRoute roles={['administrador', 'recepcionista']}>
                 <ClienteFormPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/clients/:id"
+            element={
+              <ProtectedRoute roles={['administrador', 'recepcionista']}>
+                <FichaClientePage />
               </ProtectedRoute>
             }
           />
@@ -265,6 +331,7 @@ function Aplicacion() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <PiePagina />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 // llegan nombre y contacto, por lo que la tabla no muestra nada más.
 
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { listarClientes } from '../services/clientes.api.js';
 
@@ -40,6 +41,8 @@ export default function ClientesPage() {
   }
 
   const conNotas = clientes.some((c) => c.notas !== undefined);
+  // La ficha con consentimientos es solo para administración y recepción.
+  const conFicha = ['administrador', 'recepcionista'].includes(sesion.usuario.rol);
 
   return (
     <section>
@@ -73,6 +76,7 @@ export default function ClientesPage() {
             <th>Teléfono</th>
             <th>Correo</th>
             {conNotas && <th>Notas</th>}
+            {conFicha && <th>Ficha</th>}
           </tr>
         </thead>
         <tbody>
@@ -83,6 +87,13 @@ export default function ClientesPage() {
               <td>{c.telefono || '—'}</td>
               <td>{c.correo || '—'}</td>
               {conNotas && <td>{c.notas || '—'}</td>}
+              {conFicha && (
+                <td>
+                  <Link className="enlace-aviso" to={`/clients/${c.id}`}>
+                    Ver ficha
+                  </Link>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

@@ -11,6 +11,9 @@ Sistema con reconocimiento facial.
   propias del cliente y dashboard por rol.
 - **Sprint 4**: reportes financieros y de accesos para administración,
   alertas de membresías próximas a vencer y preparación para despliegue.
+- **Sprint 5**: aviso de privacidad versionado y consentimiento verificable
+  para clientes, datos biométricos y personal, con revocación y eliminación
+  del rostro.
 
 ## Estructura
 
@@ -25,7 +28,8 @@ gymaccess/
 ## Requisitos
 
 - Node.js 18+
-- MySQL local (InnoDB, utf8mb4)
+- MySQL 8.0.16 o posterior, local (InnoDB, utf8mb4). La migración 005 no está
+  pensada para MariaDB
 - Webcam para la captura facial en el navegador (solo en `localhost` o HTTPS)
 
 ## Puesta en marcha
@@ -38,6 +42,7 @@ gymaccess/
    mysql -u root -p gymaccess < migrations/002_sprint2.sql
    mysql -u root -p gymaccess < migrations/003_sprint3.sql
    mysql -u root -p gymaccess < migrations/004_sprint4.sql
+   mysql -u root -p gymaccess < migrations/005_sprint5.sql
    mysql -u root -p gymaccess < seeds/001_admin_inicial.sql
    mysql -u root -p gymaccess < seeds/002_tipos_membresia.sql
    ```
@@ -104,6 +109,74 @@ pagos confirmados; las alertas incluyen el día de vencimiento y se muestran a
 administradores y recepcionistas. La exportación se genera en el navegador y no
 crea archivos temporales en el servidor.
 
+## Módulos del Sprint 5
+
+| Módulo | Backend | Frontend |
+|---|---|---|
+| Aviso de privacidad público y versionado | `privacidad.*`, `aviso.service.js`, `privacidad/avisos/` | `AvisoPrivacidadPage.jsx`, `PiePagina.jsx` |
+| Consentimiento en el alta de clientes | `cliente.service`, `consentimiento.*` | `ClienteFormPage.jsx`, `CasillaConsentimiento.jsx` |
+| Consentimiento biométrico y filtro del cotejo facial | `rostro.service`, `rostro.model` | `RegistrarRostroPage.jsx` |
+| Aceptación del personal | `middlewares/consentimiento.js` | `AceptarAvisoPage.jsx`, `AuthContext.jsx` |
+| Ficha, revocación e historial | `consentimiento.*` | `FichaClientePage.jsx` |
+
+## Aviso de privacidad y consentimiento
+
+### Antes de desplegar el Sprint 5
+
+1. Haga un respaldo de la base de datos.
+2. Aplique `database/migrations/005_sprint5.sql` **antes** de desplegar el
+   código. Sin la tabla `consentimientos`, el personal no puede usar el
+   sistema.
+
+### Qué cambia al ponerlo en marcha
+
+- Todo el personal (administrador, recepcionista y entrenador, incluida la
+  cuenta inicial) debe aceptar el aviso en su siguiente uso. Hasta entonces el
+  servidor responde `403 AVISO_NO_ACEPTADO` en todos los módulos.
+- Los rostros registrados antes del sprint **no identifican** hasta que cada
+  cliente acepte el consentimiento biométrico en la pantalla de registro facial
+  (no es necesario capturar de nuevo). El intento queda registrado como rostro
+  no identificado.
+- Los clientes existentes muestran ambos consentimientos como pendientes en su
+  ficha.
+- Las altas por API exigen `consentimiento: { acepta: true, version_aviso }`.
+- La casilla de un cliente la marca el propio cliente en el equipo del
+  gimnasio; queda registrado quién lo atendió.
+
+### Publicar una versión nueva del aviso
+
+Una versión publicada **no se edita**.
+
+1. Cree `backend/src/privacidad/avisos/aviso-v<N>.json` con el número siguiente.
+2. Registre su huella en `HUELLAS` de `backend/tests/unit/aviso.test.js` (la
+   prueba muestra el valor esperado frente al obtenido).
+3. Ejecute `npm test` y vuelva a desplegar.
+
+Tras publicarla, cada usuario del personal debe aceptarla antes de volver a
+operar, también el control de acceso. Los clientes con consentimiento de una
+versión anterior aparecen como desactualizados: se les sigue identificando y
+deben aceptar la nueva para reemplazar su rostro. Los consentimientos previos
+se conservan.
+
+Si el aviso no puede cargarse, el personal tampoco puede usar los módulos; en
+producción el backend no arranca en ese caso.
+
+### Responsable del tratamiento
+
+`PRIVACIDAD_RESPONSABLE_NOMBRE` y `PRIVACIDAD_RESPONSABLE_DOMICILIO` en
+`backend/.env` son opcionales. Cada una que falte se muestra como un marcador
+ficticio. Cambiarlas no crea una versión nueva del aviso.
+
+El texto del aviso es una propuesta académica y debe revisarlo el responsable
+del proyecto.
+
+### Consultas
+
+- La ficha del cliente (`/clients/:id`) muestra estados e historial.
+- La auditoría se consulta por API:
+  `GET /api/auditoria?modulo=consentimientos` (100 registros por defecto;
+  admite `limite`).
+
 ## Pruebas
 
 ```bash
@@ -111,6 +184,14 @@ cd backend  && npm test   # contratos + integración (Vitest + Supertest)
 cd frontend && npm test   # componentes (Vitest + React Testing Library)
 cd frontend && npm run build
 ```
+
+Las pruebas automáticas usan dobles de los modelos: el SQL y las restricciones
+de `consentimientos` se validan contra MySQL con
+`specs/005-sprint5-privacidad-consentimiento/quickstart.md`.
+
+> Los scripts `verificar-quickstart*.mjs` corresponden a sus sprints. Crean
+> clientes y usan cuentas sin consentimiento, por lo que **fallan** contra una
+> base con la migración 005.
 
 Verificación de extremo a extremo de los quickstarts (contra una base de datos
 temporal `gymaccess_quickstart`, nunca la real):
@@ -122,10 +203,12 @@ cd backend && node scripts/verificar-quickstart-sprint3.mjs # Sprint 3: 36 escen
 
 ## Compilación y despliegue
 
-1. Instalar MySQL 8 y crear la base `gymaccess` con codificación `utf8mb4`.
+1. Instalar MySQL 8.0.16+ y crear la base `gymaccess` con codificación
+   `utf8mb4`.
 2. Desde `database/`, aplicar en orden `migrations/001_initial.sql` hasta
-   `migrations/004_sprint4.sql`, y después `seeds/001_admin_inicial.sql` y
-   `seeds/002_tipos_membresia.sql`. La migración 004 se aplica una sola vez.
+   `migrations/005_sprint5.sql`, y después `seeds/001_admin_inicial.sql` y
+   `seeds/002_tipos_membresia.sql`. La migración 004 se aplica una sola vez y la
+   005 debe aplicarse antes de desplegar el código.
 3. Copiar `backend/.env.example` a `backend/.env`. En producción definir
    `DB_NOMBRE`, `DB_USUARIO`, `DB_CONTRASENA` y `JWT_SECRET`; no usar los
    valores locales de desarrollo ni subir `.env`.
@@ -174,6 +257,11 @@ no le corresponde al rol.
 | Reportes financieros y consolidados de accesos | ✅ | ❌ | ❌ | ❌ |
 | Alertas de membresías por vencer | ✅ | ✅ | ❌ | ❌ |
 | Auditoría | ✅ | ❌ | ❌ | ❌ |
+| Aviso de privacidad (público, sin sesión) | ✅ | ✅ | ✅ | ✅ |
+| Aceptar el aviso para usar los módulos | obligatorio | obligatorio | obligatorio | no se exige |
+| Consentimientos de un cliente: estado actual y registro | ✅ | ✅ | ❌ | ❌ |
+| Consentimientos: historial | ✅ | ❌ | ❌ | ❌ |
+| Revocar el consentimiento biométrico | ✅ | ❌ | ❌ | ❌ |
 
 Reglas de negocio clave visibles en el sistema:
 
@@ -185,6 +273,13 @@ Reglas de negocio clave visibles en el sistema:
 - Suspender conserva la fecha de vencimiento; reactivar no la modifica (R-21).
 - La baja de un cliente elimina físicamente su rostro (FR-022); no existen
   operaciones DELETE en la API (historial inmutable, FR-008).
+- La revocación del consentimiento biométrico también elimina el rostro, sin
+  tocar pagos, membresías ni accesos (RN-S5-05). Los consentimientos son un
+  registro de solo inserción.
+- Ningún cliente se crea sin consentimiento de datos personales y ningún rostro
+  se guarda ni se coteja sin consentimiento biométrico (RN-S5-01, RN-S5-02).
+- Solo se puede revocar el consentimiento biométrico; las solicitudes sobre
+  datos personales se atienden fuera del sistema.
 - Cada cliente tiene como máximo **una asignación de entrenador vigente**:
   la reasignación cierra la anterior con su `fecha_fin` y conserva el
   historial (FR-005, SC-008).
@@ -205,4 +300,6 @@ Reglas de negocio clave visibles en el sistema:
   `specs/002-sprint2-membresias-pagos-acceso-facial/` y
   `specs/003-entrenadores-rutinas-dashboard/` (spec, plan, contratos API,
   modelo de datos, tareas, checklists y quickstart con resultados).
+- Sprint 5: `specs/005-sprint5-privacidad-consentimiento/` (su quickstart está
+  pendiente de ejecución manual).
 - Reglas del proyecto: `../docs/reglas.md`.

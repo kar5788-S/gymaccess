@@ -83,6 +83,16 @@ export const MATRIZ_PERMISOS = Object.freeze({
   // Sprint 4 — US2: alertas de vencimiento para recepción y administración
   // (clarify Q3 del 2026-11-04; entrenador y cliente denegados)
   'GET /api/alerts/expirations': ['administrador', 'recepcionista'],
+  // Sprint 5 — consentimiento propio del personal (FR-019)
+  'GET /api/privacidad/mi-consentimiento': ['administrador', 'recepcionista', 'entrenador'],
+  'POST /api/privacidad/mi-consentimiento': ['administrador', 'recepcionista', 'entrenador'],
+  // Sprint 5 — consentimientos del cliente (FR-013, FR-024)
+  'GET /api/clientes/:id/consentimientos': ['administrador', 'recepcionista'],
+  'POST /api/clientes/:id/consentimientos': ['administrador', 'recepcionista'],
+  // Sprint 5 — historial de consentimientos, solo administrador (FR-023)
+  'GET /api/clientes/:id/consentimientos/historial': ['administrador'],
+  // Sprint 5 — revocación biométrica, exclusiva del administrador (FR-020)
+  'POST /api/clientes/:id/consentimientos/biometricos/revocacion': ['administrador'],
 });
 
 // Devuelve los roles permitidos para una clave "MÉTODO /ruta" de la matriz.

@@ -49,6 +49,24 @@ export async function registrar({
   }
 }
 
+// Auditoría obligatoria dentro de una transacción (R-52): a diferencia de
+// `registrar`, NO captura errores, para que el fallo revierta la operación.
+export async function registrarEnTransaccion(
+  { usuarioId = null, accion, modulo, resultado = 'exitoso', descripcion = null },
+  conexion
+) {
+  return auditoriaModelo.crear(
+    {
+      usuario_id: usuarioId,
+      accion,
+      modulo,
+      resultado,
+      descripcion: sanitizarDescripcion(descripcion),
+    },
+    conexion
+  );
+}
+
 // Consulta para GET /api/auditoria (solo administrador).
 export async function listarAuditoria({ fecha, modulo, limite } = {}) {
   return auditoriaModelo.listar({ fecha, modulo, limite });

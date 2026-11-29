@@ -3,6 +3,7 @@
 // US4 agrega las rutas de consulta; US5 agrega /mio (antes de /:id).
 
 import { Router } from 'express';
+import consentimientoRutas from './consentimiento.routes.js';
 import {
   crear,
   modificar,
@@ -24,6 +25,9 @@ import { autorizar, rolesPermitidos } from '../middlewares/authorization.js';
 const router = Router();
 
 router.use(autenticar);
+
+// Sprint 5: consentimientos del cliente.
+router.use('/:id/consentimientos', consentimientoRutas);
 
 router.post(
   '/',

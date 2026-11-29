@@ -1,12 +1,24 @@
 // T057 [US5] Registro de información facial (HU5): elegir cliente,
 // capturar desde la cámara y guardar. Muestra si ya cuenta con información
 // facial sin exponer ningún dato biométrico (FR-017).
+// Sprint 5: la cámara solo se monta con consentimiento biométrico vigente o
+// con la casilla marcada (FR-014, FR-015).
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import CapturaFacial from '../components/camara/CapturaFacial.jsx';
+import CasillaConsentimiento from '../components/CasillaConsentimiento.jsx';
 import { listarClientes } from '../services/clientes.api.js';
 import { estadoRostro, registrarRostro } from '../services/rostros.api.js';
+import {
+  obtenerConsentimientos,
+  registrarConsentimiento,
+} from '../services/privacidad.api.js';
+
+const SIN_ACEPTAR = { acepta: false, version: null };
+
+const biometricoDe = (datos) =>
+  datos.consentimientos.find((c) => c.tipo === 'datos_biometricos');
 
 export default function RegistrarRostroPage() {
   const { sesion } = useAuth();
@@ -15,10 +27,15 @@ export default function RegistrarRostroPage() {
   const [clientes, setClientes] = useState([]);
   const [clienteId, setClienteId] = useState('');
   const [infoRostro, setInfoRostro] = useState(null);
+  const [biometrico, setBiometrico] = useState(null);
+  const [aceptacion, setAceptacion] = useState(SIN_ACEPTAR);
+  const [recargarAviso, setRecargarAviso] = useState(0);
   const [descriptor, setDescriptor] = useState(null);
   const [mensaje, setMensaje] = useState('');
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  // Descarta respuestas de un cliente que ya no está seleccionado.
+  const seleccionado = useRef('');
 
   useEffect(() => {
     listarClientes(token)
@@ -27,23 +44,37 @@ export default function RegistrarRostroPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  async function consultarRostro(id) {
+  async function consultarCliente(id) {
+    seleccionado.current = id;
     setInfoRostro(null);
+    setBiometrico(null);
+    setAceptacion(SIN_ACEPTAR);
     setDescriptor(null);
     setMensaje('');
     setError('');
     if (!id) return;
     try {
-      const datos = await estadoRostro(token, id);
-      setInfoRostro(datos);
+      const [rostro, consentimientos] = await Promise.all([
+        estadoRostro(token, id),
+        obtenerConsentimientos(token, id),
+      ]);
+      if (seleccionado.current !== id) return;
+      setInfoRostro(rostro);
+      setBiometrico(biometricoDe(consentimientos));
     } catch (e) {
-      setError(e.message);
+      if (seleccionado.current === id) setError(e.message);
     }
   }
 
   function cambiarCliente(id) {
     setClienteId(id);
-    consultarRostro(id);
+    consultarCliente(id);
+  }
+
+  function cambiarAceptacion(valor) {
+    setAceptacion(valor);
+    // Sin consentimiento no se conserva ninguna captura.
+    if (!valor.acepta) setDescriptor(null);
   }
 
   function alCapturar(descriptorPromedio) {
@@ -52,13 +83,30 @@ export default function RegistrarRostroPage() {
     setError('');
   }
 
+  function tratarError(e) {
+    setError(e.message);
+    if (e.codigo === 'VERSION_AVISO_DESACTUALIZADA') {
+      setDescriptor(null);
+      setBiometrico((previo) => previo && { ...previo, estado: 'desactualizado' });
+      setRecargarAviso((n) => n + 1);
+    }
+  }
+
+  const vigente = biometrico?.estado === 'vigente';
+  const consentimiento = { acepta: true, version_aviso: aceptacion.version };
+
   async function guardar() {
     if (!clienteId || !descriptor) return;
     setGuardando(true);
     setMensaje('');
     setError('');
     try {
-      const datos = await registrarRostro(token, clienteId, descriptor);
+      const datos = await registrarRostro(
+        token,
+        clienteId,
+        descriptor,
+        vigente ? undefined : consentimiento
+      );
       setDescriptor(null);
       setInfoRostro({
         cliente_id: datos.cliente_id,
@@ -66,21 +114,48 @@ export default function RegistrarRostroPage() {
         fecha_registro: datos.fecha_registro,
         estado: datos.estado,
       });
+      if (!vigente) {
+        setBiometrico({
+          tipo: 'datos_biometricos',
+          estado: 'vigente',
+          version: aceptacion.version,
+          fecha: datos.fecha_registro,
+        });
+      }
       setMensaje('Información facial registrada correctamente.');
     } catch (e) {
-      setError(e.message);
+      tratarError(e);
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  async function registrarSinCapturar() {
+    setGuardando(true);
+    setMensaje('');
+    setError('');
+    try {
+      const datos = await registrarConsentimiento(token, clienteId, {
+        tipo: 'datos_biometricos',
+        ...consentimiento,
+      });
+      setBiometrico(biometricoDe(datos));
+      setMensaje('Consentimiento biométrico registrado correctamente.');
+    } catch (e) {
+      tratarError(e);
     } finally {
       setGuardando(false);
     }
   }
 
   const clienteSeleccionado = clientes.find((c) => String(c.id) === String(clienteId));
+  const camaraPermitida = biometrico !== null && (vigente || aceptacion.acepta);
 
   return (
     <section>
       <h2>Registro de rostro</h2>
 
-      <form className="formulario tarjeta">
+      <form className="formulario tarjeta" onSubmit={(e) => e.preventDefault()}>
         <label htmlFor="r-cliente">Cliente *</label>
         <select
           id="r-cliente"
@@ -100,6 +175,9 @@ export default function RegistrarRostroPage() {
           Solo se registra información facial de clientes activos; nunca se
           guardan imágenes, únicamente el descriptor numérico.
         </small>
+        <a className="enlace-aviso" href="/privacidad" target="_blank" rel="noopener noreferrer">
+          Aviso de privacidad del registro facial
+        </a>
       </form>
 
       {infoRostro && (
@@ -110,11 +188,34 @@ export default function RegistrarRostroPage() {
         </p>
       )}
 
-      {clienteId && (
-        <CapturaFacial onDescriptor={alCapturar} textoBoton="Capturar rostro" />
+      {biometrico && vigente && (
+        <p className="exito">
+          Consentimiento biométrico vigente: versión {biometrico.version ?? '—'}, registrado el{' '}
+          {biometrico.fecha ?? '—'}.
+        </p>
       )}
 
-      {descriptor && (
+      {biometrico && !vigente && (
+        <div className="tarjeta">
+          <CasillaConsentimiento
+            key={clienteId}
+            tipo="datos_biometricos"
+            onCambio={cambiarAceptacion}
+            recargar={recargarAviso}
+          />
+          {infoRostro?.registrado && aceptacion.acepta && (
+            <button type="button" onClick={registrarSinCapturar} disabled={guardando}>
+              Registrar consentimiento sin capturar
+            </button>
+          )}
+        </div>
+      )}
+
+      {camaraPermitida && (
+        <CapturaFacial key={clienteId} onDescriptor={alCapturar} textoBoton="Capturar rostro" />
+      )}
+
+      {camaraPermitida && descriptor && (
         <div className="tarjeta">
           <p>
             Descriptor capturado: <strong>128 valores</strong> — listo para

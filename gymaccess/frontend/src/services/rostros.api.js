@@ -3,10 +3,11 @@
 
 import { apiFetch } from './http.js';
 
-export async function registrarRostro(token, clienteId, descriptor) {
+// `consentimiento` solo se envía cuando el cliente lo otorga en esta captura.
+export async function registrarRostro(token, clienteId, descriptor, consentimiento) {
   const cuerpo = await apiFetch('/api/rostros', {
     metodo: 'POST',
-    datos: { cliente_id: Number(clienteId), descriptor },
+    datos: { cliente_id: Number(clienteId), descriptor, consentimiento },
     token,
   });
   return cuerpo.datos;

@@ -10,6 +10,7 @@ MySQL local con motor **InnoDB** y codificación **utf8mb4**.
 | `migrations/002_sprint2.sql` | Sprint 2: `estado` en `clientes` (baja sin borrado, FR-003/FR-022), `descripcion`/`estado` en tipos, `precio` congelado en membresías, pagos obligatorios con método `efectivo`, y tablas nuevas `rostros`, `accesos`, `auditoria` |
 | `migrations/003_sprint3.sql` | Sprint 3 (tercera etapa de BD, R-36): tablas nuevas `entrenadores`, `asignaciones_entrenador`, `rutinas`, `ejercicios_rutina`, `objetivos_entrenamiento` y `progresos_clientes`, más la vista `estadisticas_dashboard` con los indicadores globales. Sin `ALTER` sobre tablas existentes y sin seeds nuevos |
 | `migrations/004_sprint4.sql` | Sprint 4: `estado` en `pagos` (`confirmado`, `pendiente`, `anulado` con `confirmado` por defecto; aclaración Q5) e índices `idx_pagos_fecha`, `idx_pagos_estado`, `idx_membresias_estado`, `idx_membresias_vencimiento`, `idx_accesos_fecha_hora (fecha, hora)` y `idx_rostros_estado` (RN-S4-04, research R-43). Sin tablas nuevas y sin seeds |
+| `migrations/005_sprint5.sql` | Sprint 5: tabla nueva `consentimientos` (registro de **solo inserción**, sin `UPDATE` ni `DELETE`). Requiere **MySQL 8.0.16 o posterior** (no MariaDB) para aplicar sus restricciones `CHECK`. Sin `ALTER` y sin seeds |
 | `seeds/001_admin_inicial.sql` | Cuenta administradora inicial (bcrypt cost 10) |
 | `seeds/002_tipos_membresia.sql` | Tipos de membresía de ejemplo: mensual (30 días), trimestral (90) y anual (365) |
 
@@ -21,17 +22,24 @@ mysql -u root -p gymaccess < migrations/001_initial.sql
 mysql -u root -p gymaccess < migrations/002_sprint2.sql
 mysql -u root -p gymaccess < migrations/003_sprint3.sql
 mysql -u root -p gymaccess < migrations/004_sprint4.sql
+mysql -u root -p gymaccess < migrations/005_sprint5.sql
 mysql -u root -p gymaccess < seeds/001_admin_inicial.sql
 mysql -u root -p gymaccess < seeds/002_tipos_membresia.sql
 ```
 
 Sobre una base ya existente del Sprint 1, basta con aplicar
-`002_sprint2.sql`, `003_sprint3.sql` y `004_sprint4.sql` (más sus seeds
-correspondientes). La migración 003 usa `CREATE TABLE IF NOT EXISTS` y
+`002_sprint2.sql`, `003_sprint3.sql`, `004_sprint4.sql` y `005_sprint5.sql`
+(más sus seeds correspondientes). La migración 003 usa `CREATE TABLE IF NOT EXISTS` y
 `CREATE OR REPLACE VIEW`, por lo que se puede aplicar sin riesgo sobre la
 base vigente; la migración 004 usa `ALTER TABLE` simples sin guarda
 `IF NOT EXISTS`, por lo que se aplica **una sola vez** (convención de esta
 carpeta: no editar un archivo ya aplicado, crear una nueva migración).
+
+La migración 005 se aplica **después de la 004** y **antes** de desplegar el
+código del Sprint 5. Confirme la versión del servidor con `SELECT VERSION();`.
+La única excepción a la prohibición de borrado sigue siendo `rostros`, que desde
+el Sprint 5 también incluye la revocación del consentimiento biométrico
+(RN-S5-05).
 
 ## Seed administrador
 

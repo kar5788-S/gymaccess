@@ -70,6 +70,10 @@ El MVP contempla:
 * Dashboard administrativo y panel de indicadores del entrenador.
 * Reportes básicos.
 * Registro de auditoría.
+* Aviso de privacidad versionado y consentimiento de datos personales y
+  biométricos (Sprint 5).
+* Revocación del consentimiento biométrico con eliminación del rostro
+  (Sprint 5).
 
 ---
 
@@ -117,6 +121,11 @@ Podrá:
 * Consultar dashboard.
 * Generar reportes.
 * Consultar auditoría.
+* Registrar y consultar consentimientos de clientes, incluido su historial.
+* Revocar el consentimiento biométrico de un cliente.
+
+Como todo el personal, debe aceptar el aviso de privacidad vigente antes de
+usar los módulos.
 
 ---
 
@@ -135,6 +144,8 @@ Podrá:
 * Consultar información de membresías.
 * Registrar información facial.
 * Consultar accesos.
+* Registrar consentimientos de clientes y consultar su estado actual, sin
+  historial ni revocación.
 
 No podrá administrar usuarios ni roles ni consultar información administrativa que corresponda exclusivamente al administrador.
 
@@ -324,6 +335,22 @@ La auditoría podrá incluir:
 * Resultado de la operación.
 
 La consulta de auditoría será exclusiva del administrador.
+
+---
+
+## 7.11 Privacidad y consentimiento
+
+Permitirá:
+
+* Consultar sin autenticación el aviso de privacidad vigente.
+* Exigir el consentimiento de datos personales al dar de alta un cliente.
+* Exigir un consentimiento biométrico independiente antes de registrar o usar
+  su rostro.
+* Exigir al personal la aceptación del aviso vigente.
+* Revocar el consentimiento biométrico y eliminar el rostro, conservando pagos,
+  membresías y accesos.
+* Consultar el estado, la versión, la fecha y el historial de los
+  consentimientos.
 
 ---
 
@@ -547,6 +574,22 @@ Las funciones disponibles deben depender del rol del usuario y los permisos debe
 
 Un cliente solamente puede consultar su propia información.
 
+## Reglas de privacidad y consentimiento (Sprint 5)
+
+* **RN-S5-01** - Ningún cliente puede darse de alta sin un consentimiento
+  vigente de datos personales registrado en el backend.
+* **RN-S5-02** - Ningún rostro puede registrarse sin un consentimiento vigente
+  de datos biométricos, independiente del de datos personales.
+* **RN-S5-03** - Cada consentimiento guarda el titular, el tipo, la versión del
+  aviso, la fecha y hora y el usuario que lo registró.
+* **RN-S5-04** - Al cambiar la versión del aviso se conserva el historial y se
+  pide una nueva aceptación en la siguiente interacción relevante.
+* **RN-S5-05** - Revocar el consentimiento biométrico elimina el descriptor
+  facial, sin eliminar pagos, membresías ni accesos.
+* **RN-S5-06** - El descriptor facial no se expone en ninguna respuesta.
+* **RN-S5-07** - Toda aceptación, revocación y eliminación biométrica se
+  registra en auditoría.
+
 ---
 
 # 13. Historias de usuario generales
@@ -628,6 +671,7 @@ Un cliente solamente puede consultar su propia información.
 | `objetivos_entrenamiento` | Objetivos de entrenamiento del cliente: en curso o cumplido (Sprint 3).  |
 | `progresos_clientes` | Historial de medidas, peso, marcas y comentarios del cliente (Sprint 3).      |
 | `estadisticas_dashboard` | Vista de solo lectura con los indicadores globales; solo la consulta el backend (Sprint 3). |
+| `consentimientos` | Eventos de aceptación y revocación del aviso de privacidad, de solo inserción (Sprint 5). |
 
 ---
 
@@ -771,6 +815,20 @@ Contendrá información como:
 
 ---
 
+### consentimientos
+
+Contiene (Sprint 5):
+
+* `id`
+* `cliente_id` o `usuario_id` (exactamente uno: el titular)
+* `tipo` (`datos_personales` o `datos_biometricos`)
+* `evento` (`aceptacion` o `revocacion`)
+* `version_aviso`
+* `registrado_por`
+* `creado_en`
+
+---
+
 # 15. Integridad de la base de datos
 
 La base de datos debe utilizar:
@@ -898,6 +956,35 @@ panel de indicadores por rol.
 
 ---
 
+## Sprint 5 - Aviso de privacidad y consentimiento de datos personales
+
+### Objetivo
+
+Incorporar un aviso de privacidad versionado y un consentimiento verificable,
+validado en el backend y registrado con fecha y versión, para el alta de
+clientes y el registro facial, con revocación y eliminación de datos
+biométricos.
+
+### Funcionalidades principales
+
+* Aviso de privacidad público y versionado.
+* Consentimiento de datos personales en el alta de clientes.
+* Consentimiento biométrico expreso para el registro y el cotejo facial.
+* Aceptación del aviso por el personal, revocación biométrica e historial.
+
+### Alcance autorizado de este sprint
+
+* Alcance autorizado por la persona responsable del proyecto el 2026-11-26,
+  definido en `docs/sprints/sprint-5.md` y especificado en
+  `gymaccess/specs/005-sprint5-privacidad-consentimiento/`.
+* **Cuarta etapa de la base de datos** (migración `005_sprint5.sql`): tabla
+  `consentimientos`, sin `ALTER` sobre tablas existentes y sin seeds.
+
+> Nota de gobernanza: esta cuarta etapa excede las "dos" que enuncia el
+> Principio IV de la constitución y queda **pendiente de ratificación**.
+
+---
+
 # 17. Criterios generales para considerar terminado el MVP
 
 El MVP se considerará terminado cuando:
@@ -1012,6 +1099,14 @@ DB_NAME
 ```
 
 También se podrán agregar variables relacionadas con JWT y otras configuraciones sensibles.
+
+El aviso de privacidad admite dos variables opcionales para identificar al
+responsable (Sprint 5); si faltan, se muestra un marcador ficticio:
+
+```text
+PRIVACIDAD_RESPONSABLE_NOMBRE
+PRIVACIDAD_RESPONSABLE_DOMICILIO
+```
 
 El archivo `.env` no debe subirse al repositorio.
 

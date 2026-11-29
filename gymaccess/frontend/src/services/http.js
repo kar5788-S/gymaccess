@@ -27,6 +27,11 @@ export async function apiFetch(ruta, { metodo = 'GET', datos, token } = {}) {
     error.codigo = cuerpo?.error?.codigo || 'ERROR_INTERNO';
     error.status = respuesta.status;
     error.detalles = cuerpo?.error?.detalles;
+    // Sprint 5: la sesión muestra la pantalla de aceptación, también si la
+    // versión del aviso cambia a media sesión (FR-009).
+    if (error.codigo === 'AVISO_NO_ACEPTADO') {
+      window.dispatchEvent(new CustomEvent('aviso-pendiente'));
+    }
     throw error;
   }
 
