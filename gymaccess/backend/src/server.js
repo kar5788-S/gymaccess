@@ -33,7 +33,7 @@ if (configuracion) {
 
 if (configuracion) {
   app.listen(puerto, () => {
-    console.log(`API escuchando en http://localhost:${puerto}`);
+    console.log(`API escuchando en el puerto ${puerto} (modo ${configuracion.modo})`);
     registrar({
       usuarioId: null,
       accion: 'validacion_entorno',

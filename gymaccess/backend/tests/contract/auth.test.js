@@ -101,7 +101,8 @@ describe('POST /api/auth/login', () => {
     expect(res.body.error.codigo).toBe('VALIDACION');
   });
 
-  it('bloquea 15 minutos al quinto fallo consecutivo y mantiene el bloqueo', async () => {
+  it('bloquea 10 minutos al quinto fallo consecutivo y mantiene el bloqueo', async () => {
+    const inicio = Date.now();
     for (let i = 1; i <= 4; i += 1) {
       const fallo = await request(app)
         .post('/api/auth/login')
@@ -118,12 +119,29 @@ describe('POST /api/auth/login', () => {
       'Cuenta bloqueada temporalmente'
     );
 
+    const finBloqueo = new Date(estado.usuarios[0].bloqueado_hasta).getTime();
+    expect(finBloqueo).toBeGreaterThanOrEqual(inicio + 10 * 60 * 1000);
+    expect(finBloqueo).toBeLessThanOrEqual(Date.now() + 10 * 60 * 1000);
+
     // Incluso con la contraseña correcta, sigue bloqueada.
     const despues = await request(app)
       .post('/api/auth/login')
       .send({ email: 'admin@gimnasio.test', contraseña: 'Admin1234' });
     expect(despues.status).toBe(423);
     expect(despues.body.error.codigo).toBe('CUENTA_BLOQUEADA');
+  });
+
+  it('tras vencer el bloqueo, un fallo cuenta como el primero', async () => {
+    estado.usuarios[0].intentos_fallidos = 5;
+    estado.usuarios[0].bloqueado_hasta = new Date(Date.now() - 1000);
+
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'admin@gimnasio.test', contraseña: 'Mala12345' });
+
+    expect(res.status).toBe(401);
+    expect(estado.usuarios[0].intentos_fallidos).toBe(1);
+    expect(estado.usuarios[0].bloqueado_hasta).toBeNull();
   });
 
   it('responde 403 con mensaje claro para cuenta deshabilitada', async () => {

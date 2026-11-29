@@ -44,7 +44,11 @@ export async function registrar({
       descripcion: sanitizarDescripcion(descripcion),
     });
   } catch (error) {
-    console.error('[auditoria] No se pudo registrar la auditoría:', error.message);
+    // Solo el código: el mensaje de la base puede incluir datos de la fila.
+    console.error(
+      '[auditoria] No se pudo registrar la auditoría:',
+      error.code ?? error.name
+    );
     return null;
   }
 }

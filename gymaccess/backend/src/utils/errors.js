@@ -33,6 +33,8 @@ export const codigosError = {
   AVISO_NO_ACEPTADO: 'AVISO_NO_ACEPTADO',
   AVISO_NO_DISPONIBLE: 'AVISO_NO_DISPONIBLE',
   SIN_CONSENTIMIENTO_REVOCABLE: 'SIN_CONSENTIMIENTO_REVOCABLE',
+  // Sprint 6 (contracts/api.md): verificación del servicio
+  SERVICIO_NO_DISPONIBLE: 'SERVICIO_NO_DISPONIBLE',
 };
 
 export class AppError extends Error {

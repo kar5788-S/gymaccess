@@ -21,6 +21,7 @@ import dashboardRutas from './routes/dashboard.routes.js';
 import reportesRutas from './routes/reportes.routes.js';
 import alertasRutas from './routes/alertas.routes.js';
 import privacidadRutas from './routes/privacidad.routes.js';
+import healthRutas from './routes/health.routes.js';
 import { errorHandler } from './middlewares/error-handler.js';
 
 
@@ -28,7 +29,15 @@ const app = express();
 
 app.use(express.json());
 
-app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
+// Sprint 6 (R-57): un único origen configurable. El valor local solo existe
+// fuera de producción; sin origen no se envían cabeceras CORS.
+const origenPermitido =
+  process.env.CORS_ORIGEN ||
+  (process.env.NODE_ENV === 'production' ? false : 'http://localhost:5173');
+
+app.use(cors({ origin: origenPermitido, credentials: true }));
+// Sprint 6: verificación del servicio (healthcheck del proveedor).
+app.use('/api/health', healthRutas);
 app.use('/api/auth', authRutas);
 app.use('/api/usuarios', usuarioRutas);
 app.use('/api/clientes', clienteRutas);
