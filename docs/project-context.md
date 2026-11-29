@@ -70,6 +70,10 @@ El MVP contempla:
 * Dashboard administrativo y panel de indicadores del entrenador.
 * Reportes básicos.
 * Registro de auditoría.
+* Aviso de privacidad versionado y consentimiento de datos personales y
+  biométricos (Sprint 5).
+* Revocación del consentimiento biométrico con eliminación del rostro
+  (Sprint 5).
 
 ---
 
@@ -117,6 +121,11 @@ Podrá:
 * Consultar dashboard.
 * Generar reportes.
 * Consultar auditoría.
+* Registrar y consultar consentimientos de clientes, incluido su historial.
+* Revocar el consentimiento biométrico de un cliente.
+
+Como todo el personal, debe aceptar el aviso de privacidad vigente antes de
+usar los módulos.
 
 ---
 
@@ -135,6 +144,8 @@ Podrá:
 * Consultar información de membresías.
 * Registrar información facial.
 * Consultar accesos.
+* Registrar consentimientos de clientes y consultar su estado actual, sin
+  historial ni revocación.
 
 No podrá administrar usuarios ni roles ni consultar información administrativa que corresponda exclusivamente al administrador.
 
@@ -289,15 +300,25 @@ El dashboard permitirá al administrador consultar información general del gimn
 
 ## 7.9 Reportes
 
-Permitirá consultar información relacionada con:
+El módulo de reportes permitirá al administrador:
 
-* Clientes.
-* Membresías.
-* Pagos.
-* Adeudos.
-* Accesos.
+* Consultar ingresos por rango de fechas, estado del pago, tipo de membresía
+  y método de pago; únicamente los pagos confirmados suman al total recaudado.
+* Consultar accesos autorizados y rechazados por fecha y cliente, con motivo
+  de rechazo y agrupación de horas pico.
+* Exportar los reportes visibles a PDF y CSV compatible con Excel desde el
+  navegador, sin guardar archivos permanentes en el servidor.
 
-Los reportes se generarán utilizando la información almacenada en la base de datos.
+La generación de reportes se audita. El acceso a los reportes financieros y
+consolidados de asistencia es exclusivo del administrador.
+
+Las alertas de membresías activas que vencen hoy o en los próximos cinco días
+se consultan bajo demanda. Las ven el administrador y el recepcionista en el
+dashboard administrativo y en el módulo de membresías; no se persisten.
+
+La migración 004 agrega el estado del pago y los índices de consulta de los
+reportes, las alertas y la búsqueda de rostros. La configuración de producción
+requiere las variables de conexión MySQL y `JWT_SECRET`.
 
 ---
 
@@ -314,6 +335,22 @@ La auditoría podrá incluir:
 * Resultado de la operación.
 
 La consulta de auditoría será exclusiva del administrador.
+
+---
+
+## 7.11 Privacidad y consentimiento
+
+Permitirá:
+
+* Consultar sin autenticación el aviso de privacidad vigente.
+* Exigir el consentimiento de datos personales al dar de alta un cliente.
+* Exigir un consentimiento biométrico independiente antes de registrar o usar
+  su rostro.
+* Exigir al personal la aceptación del aviso vigente.
+* Revocar el consentimiento biométrico y eliminar el rostro, conservando pagos,
+  membresías y accesos.
+* Consultar el estado, la versión, la fecha y el historial de los
+  consentimientos.
 
 ---
 
@@ -339,13 +376,26 @@ El sistema utilizará una arquitectura separada en tres partes principales:
              ▼
 ┌─────────────────────────┐
 │       BASE DE DATOS     │
-│       MySQL LOCAL       │
+│          MySQL          │
 └─────────────────────────┘
 ```
 
 El frontend no tendrá acceso directo a MySQL.
 
 Todas las operaciones relacionadas con la base de datos pasarán por el backend.
+
+## 8.1 Despliegue (Sprint 6)
+
+* Frontend: Vercel. Backend y MySQL: Railway (el backend usa la red privada para
+  llegar a la base).
+* Todo el acceso es por HTTPS; el backend autoriza en navegadores un único
+  origen, el del frontend publicado.
+* Las fechas y horas se calculan en la zona `America/Mexico_City`.
+* **Modo offline** (caché y cola local ante cortes de internet): fuera de
+  alcance, trabajo futuro y riesgo aceptado. Se conserva el pool de conexiones.
+* El hosting y el método de despliegue quedan **pendientes de aprobación del
+  equipo** (constitución, «Decisiones Pendientes»).
+* Guía, plan contratado y costo: `docs/despliegue.md`.
 
 ---
 
@@ -397,7 +447,8 @@ module.exports
 * Llaves primarias.
 * Llaves foráneas.
 
-La base de datos no estará alojada en la nube durante el desarrollo del MVP.
+Durante el desarrollo, la base de datos es local. A partir del Sprint 6, la base
+de producción está alojada en Railway (MySQL 8.4).
 
 ---
 
@@ -537,6 +588,22 @@ Las funciones disponibles deben depender del rol del usuario y los permisos debe
 
 Un cliente solamente puede consultar su propia información.
 
+## Reglas de privacidad y consentimiento (Sprint 5)
+
+* **RN-S5-01** - Ningún cliente puede darse de alta sin un consentimiento
+  vigente de datos personales registrado en el backend.
+* **RN-S5-02** - Ningún rostro puede registrarse sin un consentimiento vigente
+  de datos biométricos, independiente del de datos personales.
+* **RN-S5-03** - Cada consentimiento guarda el titular, el tipo, la versión del
+  aviso, la fecha y hora y el usuario que lo registró.
+* **RN-S5-04** - Al cambiar la versión del aviso se conserva el historial y se
+  pide una nueva aceptación en la siguiente interacción relevante.
+* **RN-S5-05** - Revocar el consentimiento biométrico elimina el descriptor
+  facial, sin eliminar pagos, membresías ni accesos.
+* **RN-S5-06** - El descriptor facial no se expone en ninguna respuesta.
+* **RN-S5-07** - Toda aceptación, revocación y eliminación biométrica se
+  registra en auditoría.
+
 ---
 
 # 13. Historias de usuario generales
@@ -618,6 +685,7 @@ Un cliente solamente puede consultar su propia información.
 | `objetivos_entrenamiento` | Objetivos de entrenamiento del cliente: en curso o cumplido (Sprint 3).  |
 | `progresos_clientes` | Historial de medidas, peso, marcas y comentarios del cliente (Sprint 3).      |
 | `estadisticas_dashboard` | Vista de solo lectura con los indicadores globales; solo la consulta el backend (Sprint 3). |
+| `consentimientos` | Eventos de aceptación y revocación del aviso de privacidad, de solo inserción (Sprint 5). |
 
 ---
 
@@ -761,6 +829,20 @@ Contendrá información como:
 
 ---
 
+### consentimientos
+
+Contiene (Sprint 5):
+
+* `id`
+* `cliente_id` o `usuario_id` (exactamente uno: el titular)
+* `tipo` (`datos_personales` o `datos_biometricos`)
+* `evento` (`aceptacion` o `revocacion`)
+* `version_aviso`
+* `registrado_por`
+* `creado_en`
+
+---
+
 # 15. Integridad de la base de datos
 
 La base de datos debe utilizar:
@@ -888,6 +970,35 @@ panel de indicadores por rol.
 
 ---
 
+## Sprint 5 - Aviso de privacidad y consentimiento de datos personales
+
+### Objetivo
+
+Incorporar un aviso de privacidad versionado y un consentimiento verificable,
+validado en el backend y registrado con fecha y versión, para el alta de
+clientes y el registro facial, con revocación y eliminación de datos
+biométricos.
+
+### Funcionalidades principales
+
+* Aviso de privacidad público y versionado.
+* Consentimiento de datos personales en el alta de clientes.
+* Consentimiento biométrico expreso para el registro y el cotejo facial.
+* Aceptación del aviso por el personal, revocación biométrica e historial.
+
+### Alcance autorizado de este sprint
+
+* Alcance autorizado por la persona responsable del proyecto el 2026-11-26,
+  definido en `docs/sprints/sprint-5.md` y especificado en
+  `gymaccess/specs/005-sprint5-privacidad-consentimiento/`.
+* **Cuarta etapa de la base de datos** (migración `005_sprint5.sql`): tabla
+  `consentimientos`, sin `ALTER` sobre tablas existentes y sin seeds.
+
+> Nota de gobernanza: esta cuarta etapa excede las "dos" que enuncia el
+> Principio IV de la constitución y queda **pendiente de ratificación**.
+
+---
+
 # 17. Criterios generales para considerar terminado el MVP
 
 El MVP se considerará terminado cuando:
@@ -996,12 +1107,25 @@ La conexión con MySQL deberá utilizar variables de entorno:
 ```text
 DB_HOST
 DB_PORT
-DB_USER
-DB_PASSWORD
-DB_NAME
+DB_USUARIO
+DB_CONTRASENA
+DB_NOMBRE
 ```
 
 También se podrán agregar variables relacionadas con JWT y otras configuraciones sensibles.
+
+El aviso de privacidad admite dos variables opcionales para identificar al
+responsable (Sprint 5); si faltan, se muestra un marcador ficticio:
+
+```text
+PRIVACIDAD_RESPONSABLE_NOMBRE
+PRIVACIDAD_RESPONSABLE_DOMICILIO
+```
+
+En producción (Sprint 6) son obligatorias `DB_NOMBRE`, `DB_USUARIO`,
+`DB_CONTRASENA`, `JWT_SECRET` (32 caracteres o más), `CORS_ORIGEN` (dirección
+`https` del frontend) y `TZ` (`America/Mexico_City`), junto con
+`NODE_ENV=production`. El frontend usa `VITE_API_URL`.
 
 El archivo `.env` no debe subirse al repositorio.
 

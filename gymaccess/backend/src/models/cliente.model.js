@@ -1,7 +1,7 @@
 // T030 [US3] Modelo de clientes: consultas parametrizadas (FR-013),
 // sin operaciones de borrado (FR-014).
 
-import { consultar, ejecutar } from '../config/db.js';
+import { consultar, consultarCon, ejecutarCon } from '../config/db.js';
 
 export const COLUMNAS_PERMITIDAS = [
   'id',
@@ -20,8 +20,9 @@ export async function crear({
   correo,
   notas,
   usuario_id,
-}) {
-  const resultado = await ejecutar(
+}, conexion) {
+  const resultado = await ejecutarCon(
+    conexion,
     `INSERT INTO clientes (nombre_completo, telefono, correo, notas, usuario_id)
      VALUES (?, ?, ?, ?, ?)`,
     [nombre_completo, telefono ?? null, correo ?? null, notas ?? null, usuario_id ?? null]
@@ -29,23 +30,35 @@ export async function crear({
   return resultado.insertId;
 }
 
-export async function actualizar(id, campos) {
+export async function actualizar(id, campos, conexion) {
   const permitidos = ['nombre_completo', 'telefono', 'correo', 'notas', 'usuario_id', 'estado'];
   const entradas = Object.entries(campos).filter(([c]) => permitidos.includes(c));
   if (entradas.length === 0) return false;
 
   const columnas = entradas.map(([c]) => `${c} = ?`);
   const valores = entradas.map(([, v]) => v);
-  const resultado = await ejecutar(
+  const resultado = await ejecutarCon(
+    conexion,
     `UPDATE clientes SET ${columnas.join(', ')} WHERE id = ?`,
     [...valores, id]
   );
   return resultado.affectedRows > 0;
 }
 
-export async function findById(id) {
-  const filas = await consultar(
+export async function findById(id, conexion) {
+  const filas = await consultarCon(
+    conexion,
     'SELECT * FROM clientes WHERE id = ?',
+    [id]
+  );
+  return filas[0] ?? null;
+}
+
+// Bloquea la fila del titular durante la transacción (R-50).
+export async function bloquear(id, conexion) {
+  const filas = await consultarCon(
+    conexion,
+    'SELECT id, estado FROM clientes WHERE id = ? FOR UPDATE',
     [id]
   );
   return filas[0] ?? null;

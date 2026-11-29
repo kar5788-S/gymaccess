@@ -94,7 +94,7 @@ describe('Flujo de inicio de sesión', () => {
     expect(estado.usuarios[0].bloqueado_hasta).toBeNull();
   });
 
-  it('SC-008: rechaza los intentos durante el bloqueo de 15 minutos', async () => {
+  it('SC-008: rechaza los intentos durante el bloqueo de 10 minutos', async () => {
     for (let i = 0; i < 5; i += 1) {
       await request(app)
         .post('/api/auth/login')
@@ -108,11 +108,12 @@ describe('Flujo de inicio de sesión', () => {
       .send({ email: 'admin@gimnasio.test', contraseña: 'Admin1234' });
     expect(duranteBloqueo.status).toBe(423);
 
-    // Simula la pasada de los 15 minutos: la cuenta vuelve a permitir login.
+    // Simula la pasada de los 10 minutos: la cuenta vuelve a permitir login.
     estado.usuarios[0].bloqueado_hasta = new Date(Date.now() - 1000);
     const despues = await request(app)
       .post('/api/auth/login')
       .send({ email: 'admin@gimnasio.test', contraseña: 'Admin1234' });
     expect(despues.status).toBe(200);
+    expect(estado.usuarios[0].intentos_fallidos).toBe(0);
   });
 });

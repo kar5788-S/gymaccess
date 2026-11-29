@@ -4,6 +4,15 @@
 
 import * as rostroModelo from '../models/rostro.model.js';
 import * as clienteModelo from '../models/cliente.model.js';
+import * as consentimientoModelo from '../models/consentimiento.model.js';
+import { versionVigente } from './aviso.service.js';
+import {
+  derivarEstado,
+  errorClienteInactivo,
+  registrarAceptacion,
+  validarAceptacion,
+} from './consentimiento.service.js';
+import { conTransaccion } from '../utils/transaccion.js';
 import { DIMENSIONES_DESCRIPTOR, esDescriptorValido, serializarDescriptor } from '../utils/descriptor.js';
 import { registrar as auditar } from './auditoria.service.js';
 import { AppError, codigosError } from '../utils/errors.js';
@@ -20,7 +29,7 @@ export function rostroPublico(rostro, clienteId) {
   };
 }
 
-export async function registrarRostro(datos, usuario = null) {
+export async function registrarRostro(datos, usuario) {
   const cliente = await clienteModelo.findById(datos.cliente_id);
   if (!cliente) {
     throw new AppError(
@@ -29,13 +38,7 @@ export async function registrarRostro(datos, usuario = null) {
       404
     );
   }
-  if (cliente.estado === 'inactivo') {
-    throw new AppError(
-      codigosError.CLIENTE_NO_ACTIVO,
-      'El cliente está dado de baja. Reactívelo antes de registrar su información facial.',
-      409
-    );
-  }
+  if (cliente.estado === 'inactivo') throw errorClienteInactivo();
 
   if (!esDescriptorValido(datos.descriptor)) {
     throw new AppError(
@@ -47,13 +50,37 @@ export async function registrarRostro(datos, usuario = null) {
 
   // 128 float32 little-endian → 512 bytes exactos (R-15).
   const buffer = serializarDescriptor(datos.descriptor);
-  const { reemplazado } = await rostroModelo.guardar({
-    cliente_id: cliente.id,
-    descriptor_facial: buffer,
+  // Consentimiento y rostro: todo o nada (FR-014, R-50).
+  const { reemplazado } = await conTransaccion(async (conexion) => {
+    const bloqueado = await clienteModelo.bloquear(cliente.id, conexion);
+    if (bloqueado?.estado === 'inactivo') throw errorClienteInactivo();
+
+    const ultimo = await consentimientoModelo.ultimoEvento(
+      { clienteId: cliente.id, tipo: 'datos_biometricos' },
+      conexion
+    );
+    // Si ya está vigente, el objeto `consentimiento` se ignora.
+    if (derivarEstado(ultimo, versionVigente()) !== 'vigente') {
+      const version = validarAceptacion(datos.consentimiento);
+      await registrarAceptacion(
+        {
+          clienteId: cliente.id,
+          tipo: 'datos_biometricos',
+          version,
+          registradoPor: usuario.id,
+        },
+        conexion
+      );
+    }
+
+    return rostroModelo.guardar(
+      { cliente_id: cliente.id, descriptor_facial: buffer },
+      conexion
+    );
   });
 
   await auditar({
-    usuarioId: usuario?.id ?? null,
+    usuarioId: usuario.id,
     accion: reemplazado ? 'reemplazar_rostro' : 'registrar_rostro',
     modulo: MODULO,
     resultado: 'exitoso',

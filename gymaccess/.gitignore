@@ -22,3 +22,8 @@ npm-debug.log*
 *.swp
 .DS_Store
 Thumbs.db
+
+# Respaldos de la base de datos (Sprint 6): contienen datos sensibles
+respaldos/
+gymaccess-*.sql*
+gymaccess-*.json

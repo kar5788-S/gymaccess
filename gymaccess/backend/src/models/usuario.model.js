@@ -1,7 +1,7 @@
 // T015 [US1] Modelo de usuarios: consultas parametrizadas (FR-013).
 // El hash de contraseña jamás se selecciona en listados (FR-012).
 
-import { consultar, ejecutar } from '../config/db.js';
+import { consultar, consultarCon, ejecutar } from '../config/db.js';
 
 const COLUMNAS_LISTA =
   'id, nombre, email, rol, estado, intentos_fallidos, bloqueado_hasta, creado_en, actualizado_en';
@@ -19,6 +19,16 @@ export async function findByEmail(email) {
 export async function findById(id) {
   const filas = await consultar(
     `SELECT ${COLUMNAS_LISTA} FROM usuarios WHERE id = ?`,
+    [id]
+  );
+  return filas[0] ?? null;
+}
+
+// Bloquea la fila del titular durante la transacción (R-50).
+export async function bloquear(id, conexion) {
+  const filas = await consultarCon(
+    conexion,
+    'SELECT id FROM usuarios WHERE id = ? FOR UPDATE',
     [id]
   );
   return filas[0] ?? null;

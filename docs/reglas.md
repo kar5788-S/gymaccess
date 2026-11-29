@@ -535,3 +535,52 @@ aprobadas por el equipo antes de considerarse definitivas:
 **Redactada:** 2026-10-06
 **Ratificación:** pendiente del equipo
 **Última enmienda:** 2026-10-06
+
+## Complemento operativo — Sprint 4
+
+Sin modificar los principios ni su estado de ratificación, se documentan las
+reglas operativas implementadas para el sprint:
+
+* Los reportes financieros y consolidados de accesos son exclusivos del
+  administrador; el recepcionista conserva su consulta operativa de accesos.
+* El total recaudado considera pagos confirmados. Los pagos pendientes o
+  anulados se conservan y se muestran con su estado.
+* Las alertas incluyen membresías activas que vencen entre hoy y los próximos
+  cinco días. El administrador y el recepcionista pueden consultarlas.
+* La exportación PDF/CSV se realiza en el navegador. Los datos se validan y
+  autorizan en el backend; no se generan archivos permanentes en el servidor.
+* En producción son obligatorias las variables `DB_NOMBRE`, `DB_USUARIO`,
+  `DB_CONTRASENA` y `JWT_SECRET`.
+
+## Complemento operativo — Sprint 5
+
+Sin modificar los principios ni su estado de ratificación, se documentan el
+alcance, las tablas y las reglas operativas del sprint de privacidad
+(`gymaccess/specs/005-sprint5-privacidad-consentimiento`).
+
+> **Nota de gobernanza:** la migración `005_sprint5.sql` constituye una cuarta
+> etapa de la base de datos, mientras el principio IV enuncia "dos sprints".
+> Está autorizada por la persona responsable del proyecto (2026-11-26) y
+> **pendiente de ratificación por el equipo**.
+
+* Tabla nueva `consentimientos`: registro de solo inserción de aceptaciones y
+  revocaciones, por titular (cliente o usuario del personal), tipo, versión del
+  aviso, fecha y usuario que lo registró.
+* Ningún cliente se da de alta sin consentimiento vigente de datos personales
+  (RN-S5-01) ni se registra un rostro sin consentimiento biométrico vigente,
+  independiente del anterior (RN-S5-02). Ambos se validan en el backend.
+* Un rostro sin consentimiento biométrico no se utiliza para identificar. Con un
+  consentimiento de una versión anterior se sigue identificando mientras no se
+  revoque.
+* La casilla de un cliente la marca personalmente el titular en el equipo del
+  gimnasio.
+* El personal acepta la versión vigente del aviso antes de usar los módulos; el
+  rol cliente no queda sujeto a esa exigencia.
+* Solo el administrador revoca, y solo el consentimiento biométrico. La
+  revocación elimina el rostro y conserva pagos, membresías y accesos
+  (RN-S5-05). El recepcionista consulta el estado actual, sin historial.
+* Cada aceptación, revocación y eliminación biométrica se audita (RN-S5-07). El
+  descriptor facial nunca se expone (RN-S5-06).
+* Cada versión del aviso es un archivo que no se edita. El nombre y el domicilio
+  del responsable se configuran con `PRIVACIDAD_RESPONSABLE_NOMBRE` y
+  `PRIVACIDAD_RESPONSABLE_DOMICILIO`.

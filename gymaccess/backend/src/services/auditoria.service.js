@@ -44,9 +44,31 @@ export async function registrar({
       descripcion: sanitizarDescripcion(descripcion),
     });
   } catch (error) {
-    console.error('[auditoria] No se pudo registrar la auditoría:', error.message);
+    // Solo el código: el mensaje de la base puede incluir datos de la fila.
+    console.error(
+      '[auditoria] No se pudo registrar la auditoría:',
+      error.code ?? error.name
+    );
     return null;
   }
+}
+
+// Auditoría obligatoria dentro de una transacción (R-52): a diferencia de
+// `registrar`, NO captura errores, para que el fallo revierta la operación.
+export async function registrarEnTransaccion(
+  { usuarioId = null, accion, modulo, resultado = 'exitoso', descripcion = null },
+  conexion
+) {
+  return auditoriaModelo.crear(
+    {
+      usuario_id: usuarioId,
+      accion,
+      modulo,
+      resultado,
+      descripcion: sanitizarDescripcion(descripcion),
+    },
+    conexion
+  );
 }
 
 // Consulta para GET /api/auditoria (solo administrador).

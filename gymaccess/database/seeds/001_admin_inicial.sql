@@ -1,6 +1,10 @@
 -- =====================================================================
 -- Seed 001: cuenta administradora inicial (research.md R-11)
 --
+-- SOLO PARA DESARROLLO LOCAL. NUNCA aplicar en producción: crea una cuenta
+-- con contraseña conocida. En producción use `npm run db:seed-admin` con
+-- credenciales propias (Sprint 6, R-61).
+--
 -- El hash corresponde a bcrypt (cost 10) de la contraseña por defecto
 -- "Admin1234", igual al valor por defecto de ADMIN_CONTRASENA en
 -- .env.example. INSERT IGNORE: nunca sobrescribe una cuenta existente.

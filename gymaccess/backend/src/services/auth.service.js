@@ -8,7 +8,7 @@ import { AppError, codigosError } from '../utils/errors.js';
 
 export const COSTO_BCRYPT = 10;
 const MAX_INTENTOS = 5;
-const MINUTOS_BLOQUEO = 15;
+const MINUTOS_BLOQUEO = 10;
 
 const MENSAJE_BLOQUEADO =
   'Cuenta bloqueada temporalmente por intentos fallidos. Intente de nuevo más tarde.';
@@ -32,6 +32,8 @@ export async function iniciarSesion(email, contrasena) {
 
   const bloqueoActivo =
     usuario.bloqueado_hasta && new Date(usuario.bloqueado_hasta) > new Date();
+  // Un bloqueo vencido reinicia el conteo de fallos (Sprint 6, FR-034).
+  const bloqueoVencido = Boolean(usuario.bloqueado_hasta) && !bloqueoActivo;
   if (bloqueoActivo) {
     throw new AppError(
       codigosError.CUENTA_BLOQUEADA,
@@ -42,7 +44,8 @@ export async function iniciarSesion(email, contrasena) {
 
   const coincide = await bcrypt.compare(contrasena, usuario.contrasena_hash);
   if (!coincide) {
-    const intentos = (usuario.intentos_fallidos || 0) + 1;
+    const previos = bloqueoVencido ? 0 : usuario.intentos_fallidos || 0;
+    const intentos = previos + 1;
     if (intentos >= MAX_INTENTOS) {
       const bloqueadoHasta = new Date(
         Date.now() + MINUTOS_BLOQUEO * 60 * 1000

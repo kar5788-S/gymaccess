@@ -8,7 +8,12 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "vitest run",
-    "db:seed-admin": "node scripts/seed-admin.js"
+    "db:seed-admin": "node scripts/seed-admin.js",
+    "db:migrate-production": "node scripts/migrate-production.mjs",
+    "db:backup": "node scripts/backup-db.mjs",
+    "db:restore": "node scripts/restore-db.mjs",
+    "deploy:verify": "node scripts/verify-deployment.mjs",
+    "perf:access": "node scripts/measure-access.mjs"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",
@@ -22,5 +27,8 @@
   "devDependencies": {
     "supertest": "^7.0.0",
     "vitest": "^2.1.9"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

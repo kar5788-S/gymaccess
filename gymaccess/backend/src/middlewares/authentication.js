@@ -1,9 +1,12 @@
 // Autenticación: valida el encabezado Authorization: Bearer <token> (R-06).
+// `autenticar` exige además al personal el aviso de privacidad aceptado
+// (R-51), de modo que toda ruta protegida queda cerrada por defecto.
 
 import { verificarToken } from '../config/jwt.js';
 import { AppError, codigosError } from '../utils/errors.js';
+import { exigirAvisoAceptado } from './consentimiento.js';
 
-export function autenticar(req, res, next) {
+export function autenticarToken(req, res, next) {
   const cabecera = req.headers.authorization || '';
   const [tipo, token] = cabecera.split(' ');
 
@@ -36,3 +39,6 @@ export function autenticar(req, res, next) {
     );
   }
 }
+
+// Solo las rutas del consentimiento propio usan `autenticarToken` a secas.
+export const autenticar = [autenticarToken, exigirAvisoAceptado];

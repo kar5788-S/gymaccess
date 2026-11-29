@@ -56,6 +56,10 @@ vi.mock('../../src/models/cliente.model.js', () => ({
     ) ?? null
   ),
   listar: vi.fn(async () => estado.clientes),
+  bloquear: vi.fn(async (id) => {
+    const c = estado.clientes.find((x) => x.id === Number(id));
+    return c ? { id: c.id, estado: c.estado ?? 'activo' } : null;
+  }),
 }));
 
 vi.mock('../../src/models/tipoMembresia.model.js', () => ({
@@ -141,6 +145,10 @@ vi.mock('../../src/models/auditoria.model.js', () => ({
   listar: vi.fn(async () => []),
 }));
 
+vi.mock('../../src/utils/transaccion.js', () => ({
+  conTransaccion: vi.fn(async (operacion) => operacion('conexion-prueba')),
+}));
+
 import app from '../../src/app.js';
 
 const tokenAdmin = () =>
@@ -160,6 +168,7 @@ describe('Flujo de asignación de membresías', () => {
       .post('/api/clientes')
       .set('Authorization', `Bearer ${tokenAdmin()}`)
       .send({
+        consentimiento: { acepta: true, version_aviso: 1 },
         nombre_completo: 'Lucía Torres',
         telefono: '555-1234',
         correo: 'lucia@g.test',

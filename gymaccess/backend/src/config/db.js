@@ -16,6 +16,30 @@ const opciones = {
 
 export const pool = mysql.createPool(opciones);
 
+// Convierte el valor de `getTimezoneOffset()` (minutos, con signo invertido)
+// al formato que admite MySQL, por ejemplo 360 → '-06:00'.
+export function formatearDesfase(minutos) {
+  const signo = minutos > 0 ? '-' : '+';
+  const total = Math.abs(minutos);
+  const horas = String(Math.floor(total / 60)).padStart(2, '0');
+  const resto = String(total % 60).padStart(2, '0');
+  return `${signo}${horas}:${resto}`;
+}
+
+// Sprint 6 (R-60): cada sesión usa el desfase del proceso para que
+// CURRENT_DATE, CURDATE() y CURRENT_TIMESTAMP coincidan con `new Date()`.
+pool.on('connection', (conexion) => {
+  conexion.query(
+    'SET time_zone = ?',
+    [formatearDesfase(new Date().getTimezoneOffset())],
+    (error) => {
+      if (error) {
+        console.error('[base de datos] No se pudo fijar la zona horaria:', error.code);
+      }
+    }
+  );
+});
+
 export async function consultar(sql, params = []) {
   const [filas] = await pool.query(sql, params);
   return filas;

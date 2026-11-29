@@ -14,7 +14,7 @@ import { responderExito } from '../utils/responses.js';
 
 export async function crear(req, res, next) {
   try {
-    const datos = await crearCliente(req.body);
+    const datos = await crearCliente(req.body, req.usuario);
     return responderExito(res, datos, 'Cliente registrado correctamente.', 201);
   } catch (error) {
     return next(error);
@@ -23,7 +23,7 @@ export async function crear(req, res, next) {
 
 export async function modificar(req, res, next) {
   try {
-    const datos = await modificarCliente(req.params.id, req.body);
+    const datos = await modificarCliente(req.params.id, req.body, req.usuario);
     return responderExito(res, datos, 'Cliente actualizado correctamente.');
   } catch (error) {
     return next(error);
