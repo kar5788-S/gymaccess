@@ -26,3 +26,8 @@ docs/mds/
 Thumbs.db
 Desktop.ini
 $RECYCLE.BIN/
+
+# Respaldos de la base de datos (Sprint 6): contienen datos sensibles
+respaldos/
+gymaccess-*.sql*
+gymaccess-*.json

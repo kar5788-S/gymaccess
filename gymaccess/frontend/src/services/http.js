@@ -1,16 +1,29 @@
 // Cliente HTTP compartido: envolvente JSON {exito, datos, error} (R-09).
 
-const BASE = import.meta.env?.VITE_API_URL || 'http://localhost:4000';
+// El valor local solo existe en desarrollo (Sprint 6, R-65).
+const BASE =
+  import.meta.env?.VITE_API_URL ||
+  (import.meta.env?.DEV ? 'http://localhost:4000' : '');
+
+const MENSAJE_SIN_CONEXION =
+  'No se pudo comunicar con el servidor. Intente de nuevo.';
 
 export async function apiFetch(ruta, { metodo = 'GET', datos, token } = {}) {
   const cabeceras = { 'Content-Type': 'application/json' };
   if (token) cabeceras.Authorization = `Bearer ${token}`;
 
-  const respuesta = await fetch(`${BASE}${ruta}`, {
-    method: metodo,
-    headers: cabeceras,
-    body: datos !== undefined ? JSON.stringify(datos) : undefined,
-  });
+  let respuesta;
+  try {
+    respuesta = await fetch(`${BASE}${ruta}`, {
+      method: metodo,
+      headers: cabeceras,
+      body: datos !== undefined ? JSON.stringify(datos) : undefined,
+    });
+  } catch {
+    const error = new Error(MENSAJE_SIN_CONEXION);
+    error.codigo = 'SIN_CONEXION';
+    throw error;
+  }
 
   let cuerpo = null;
   try {
@@ -20,10 +33,7 @@ export async function apiFetch(ruta, { metodo = 'GET', datos, token } = {}) {
   }
 
   if (!respuesta.ok || !cuerpo?.exito) {
-    const error = new Error(
-      cuerpo?.error?.mensaje ||
-        'No se pudo comunicar con el servidor. Intente de nuevo.'
-    );
+    const error = new Error(cuerpo?.error?.mensaje || MENSAJE_SIN_CONEXION);
     error.codigo = cuerpo?.error?.codigo || 'ERROR_INTERNO';
     error.status = respuesta.status;
     error.detalles = cuerpo?.error?.detalles;

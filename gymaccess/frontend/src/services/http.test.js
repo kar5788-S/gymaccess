@@ -24,6 +24,24 @@ async function llamarEscuchando() {
 
 afterEach(() => vi.unstubAllGlobals());
 
+describe('apiFetch sin conexión con el servidor', () => {
+  it('lanza un error en español cuando falla la red', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      })
+    );
+
+    const error = await apiFetch('/api/clientes').catch((e) => e);
+
+    expect(error.message).toBe(
+      'No se pudo comunicar con el servidor. Intente de nuevo.'
+    );
+    expect(error.codigo).toBe('SIN_CONEXION');
+  });
+});
+
 describe('apiFetch y el aviso de privacidad', () => {
   it('emite el evento aviso-pendiente ante AVISO_NO_ACEPTADO', async () => {
     responder(403, 'AVISO_NO_ACEPTADO');
