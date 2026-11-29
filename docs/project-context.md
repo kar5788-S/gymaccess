@@ -376,13 +376,26 @@ El sistema utilizará una arquitectura separada en tres partes principales:
              ▼
 ┌─────────────────────────┐
 │       BASE DE DATOS     │
-│       MySQL LOCAL       │
+│          MySQL          │
 └─────────────────────────┘
 ```
 
 El frontend no tendrá acceso directo a MySQL.
 
 Todas las operaciones relacionadas con la base de datos pasarán por el backend.
+
+## 8.1 Despliegue (Sprint 6)
+
+* Frontend: Vercel. Backend y MySQL: Railway (el backend usa la red privada para
+  llegar a la base).
+* Todo el acceso es por HTTPS; el backend autoriza en navegadores un único
+  origen, el del frontend publicado.
+* Las fechas y horas se calculan en la zona `America/Mexico_City`.
+* **Modo offline** (caché y cola local ante cortes de internet): fuera de
+  alcance, trabajo futuro y riesgo aceptado. Se conserva el pool de conexiones.
+* El hosting y el método de despliegue quedan **pendientes de aprobación del
+  equipo** (constitución, «Decisiones Pendientes»).
+* Guía, plan contratado y costo: `docs/despliegue.md`.
 
 ---
 
@@ -434,7 +447,8 @@ module.exports
 * Llaves primarias.
 * Llaves foráneas.
 
-La base de datos no estará alojada en la nube durante el desarrollo del MVP.
+Durante el desarrollo, la base de datos es local. A partir del Sprint 6, la base
+de producción está alojada en Railway (MySQL 8.4).
 
 ---
 
@@ -1093,9 +1107,9 @@ La conexión con MySQL deberá utilizar variables de entorno:
 ```text
 DB_HOST
 DB_PORT
-DB_USER
-DB_PASSWORD
-DB_NAME
+DB_USUARIO
+DB_CONTRASENA
+DB_NOMBRE
 ```
 
 También se podrán agregar variables relacionadas con JWT y otras configuraciones sensibles.
@@ -1107,6 +1121,11 @@ responsable (Sprint 5); si faltan, se muestra un marcador ficticio:
 PRIVACIDAD_RESPONSABLE_NOMBRE
 PRIVACIDAD_RESPONSABLE_DOMICILIO
 ```
+
+En producción (Sprint 6) son obligatorias `DB_NOMBRE`, `DB_USUARIO`,
+`DB_CONTRASENA`, `JWT_SECRET` (32 caracteres o más), `CORS_ORIGEN` (dirección
+`https` del frontend) y `TZ` (`America/Mexico_City`), junto con
+`NODE_ENV=production`. El frontend usa `VITE_API_URL`.
 
 El archivo `.env` no debe subirse al repositorio.
 

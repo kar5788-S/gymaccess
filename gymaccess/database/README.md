@@ -41,7 +41,41 @@ La única excepción a la prohibición de borrado sigue siendo `rostros`, que de
 el Sprint 5 también incluye la revocación del consentimiento biométrico
 (RN-S5-05).
 
+## Producción (Sprint 6)
+
+No use los comandos anteriores contra producción: incluyen el seed `001`. Desde
+`backend/`, con las variables `DB_*` apuntando a la base de producción:
+
+```powershell
+npm run db:migrate-production   # solo sobre una base vacía
+npm run db:seed-admin           # con ADMIN_EMAIL y ADMIN_CONTRASENA propios
+```
+
+Si una migración falla, vacíe la base y repita desde el principio (solo antes de
+la entrega). Los archivos aplicados no se editan.
+
+## Respaldo y restauración
+
+```powershell
+npm run db:backup -- --out C:\ruta\privada      # carpeta fuera del repositorio
+npm run db:restore -- --file C:\ruta\privada\gymaccess-AAAAMMDD-HHMMSS.sql
+```
+
+- Si `mysql` y `mysqldump` no están en el `PATH`, defina `MYSQL_BIN_DIR`.
+- Un respaldo es válido solo si existen el `.sql` y su manifiesto `.json`.
+  Hágalo sin actividad en el sistema.
+- Contiene datos personales, financieros y **biométricos**: guárdelo con acceso
+  restringido.
+- Restaurar sobre una base con datos exige `--overwrite`; en un servidor no
+  local, además `--confirm-review`. El script vuelve a registrar las
+  revocaciones posteriores al respaldo y elimina los rostros que no deben
+  reaparecer. Si la base anterior se perdió, revise las revocaciones a mano.
+- Si una restauración falla a la mitad, queda un archivo `.pendiente.json` junto
+  al respaldo: no lo borre y repita el comando con `--overwrite`.
+
 ## Seed administrador
+
+> `seeds/001_admin_inicial.sql` es **solo para desarrollo local**.
 
 - El SQL usa un hash precalkulado de la contraseña por defecto `Admin1234`
   (igual a `ADMIN_CONTRASENA` en `.env.example`) y `INSERT IGNORE`: nunca

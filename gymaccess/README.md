@@ -27,8 +27,8 @@ gymaccess/
 
 ## Requisitos
 
-- Node.js 18+
-- MySQL 8.0.16 o posterior, local (InnoDB, utf8mb4). La migración 005 no está
+- Node.js 20 o 22 en local; producción usa **Node.js 22** (`engines`)
+- MySQL 8.0.16 o posterior (InnoDB, utf8mb4). La migración 005 no está
   pensada para MariaDB
 - Webcam para la captura facial en el navegador (solo en `localhost` o HTTPS)
 
@@ -63,8 +63,13 @@ gymaccess/
    npm run dev            # http://localhost:5173
    ```
 
-Cuenta inicial (seed por defecto): `admin@gimnasio.test` / `Admin1234`.
-Cambiar en el primer ingreso o regenerar el seed con otras credenciales.
+Cuenta inicial **solo para desarrollo local**: `admin@gimnasio.test` /
+`Admin1234`. En producción está prohibida: no aplique
+`seeds/001_admin_inicial.sql` y cree la cuenta con `npm run db:seed-admin` y
+credenciales propias.
+
+Tras 5 inicios de sesión fallidos seguidos, la cuenta se bloquea 10 minutos; al
+vencer, el conteo vuelve a cero.
 
 Los pesos de face-api.js para la captura facial están en
 `frontend/public/modelos/` y el umbral de coincidencia facial se ajusta con
@@ -203,25 +208,30 @@ cd backend && node scripts/verificar-quickstart-sprint3.mjs # Sprint 3: 36 escen
 
 ## Compilación y despliegue
 
-1. Instalar MySQL 8.0.16+ y crear la base `gymaccess` con codificación
-   `utf8mb4`.
-2. Desde `database/`, aplicar en orden `migrations/001_initial.sql` hasta
-   `migrations/005_sprint5.sql`, y después `seeds/001_admin_inicial.sql` y
-   `seeds/002_tipos_membresia.sql`. La migración 004 se aplica una sola vez y la
-   005 debe aplicarse antes de desplegar el código.
-3. Copiar `backend/.env.example` a `backend/.env`. En producción definir
-   `DB_NOMBRE`, `DB_USUARIO`, `DB_CONTRASENA` y `JWT_SECRET`; no usar los
-   valores locales de desarrollo ni subir `.env`.
-4. Desde `backend/`, ejecutar `npm install`, `npm test` y `npm start`.
-5. Desde `frontend/`, copiar `.env.example` a `.env` y configurar
-   `VITE_API_URL`; después ejecutar `npm install`, `npm test` y
-   `npm run build`. El contenido generado queda en `frontend/dist/`; servirlo
-   mediante el servidor web elegido.
+Producción: frontend en **Vercel**, backend y MySQL en **Railway**. La guía
+completa está en [`../docs/despliegue.md`](../docs/despliegue.md).
 
-En desarrollo, el backend conserva los valores predeterminados documentados y
-emite una advertencia. En producción, no inicia cuando falta alguna de las
-variables obligatorias. La preparación de la configuración no sustituye la
-definición de TLS, dominios y políticas de infraestructura del entorno final.
+| Comando (desde `backend/`) | Función |
+|---|---|
+| `npm run db:migrate-production` | Migraciones 001–005 y tipos de membresía sobre una base vacía |
+| `npm run db:seed-admin` | Cuenta administradora (en producción exige credenciales propias) |
+| `npm run deploy:verify -- --api <url> --web <url>` | Comprobaciones externas tras desplegar |
+| `npm run db:backup -- --out <carpeta>` | Respaldo con manifiesto, fuera del repositorio |
+| `npm run db:restore -- --file <respaldo.sql>` | Restauración con depuración de rostros revocados |
+| `npm run perf:access` | Rendimiento del acceso facial en una base local `*_perf` |
+
+Compilación e inicio: `npm start` en `backend/`; `npm run build` en
+`frontend/` (salida en `dist/`). Al compilar en Vercel, `VITE_API_URL` es
+obligatoria y debe ser `https`.
+
+En producción (`NODE_ENV=production`) el backend no inicia si falta
+`DB_NOMBRE`, `DB_USUARIO`, `DB_CONTRASENA`, `JWT_SECRET`, `CORS_ORIGEN` o `TZ`,
+si el secreto tiene menos de 32 caracteres, si el origen no es una sola
+dirección `https` o si la zona horaria no es `America/Mexico_City`. En
+desarrollo usa valores predeterminados y lo advierte.
+
+> En Windows, ejecute los comandos de producción desde **PowerShell**: Git Bash
+> no entrega la variable `TZ` a Node.
 
 ## Roles y permisos
 
