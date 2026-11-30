@@ -188,7 +188,8 @@ Los eventos nuevos se consultan con el endpoint heredado
 - **PDF**: encabezado "GymAccess", tipo de reporte, periodo, las mismas
   columnas y el mismo `total_recaudado`/`totales` que la pantalla (FR-011,
   HU4 esc. 1 y 6). Generado con `jspdf` + `jspdf-autotable` (R-42).
-- **CSV**: separador `;` y BOM UTF-8 (abre en Excel sin configuración),
+- **CSV**: separador `,` y BOM UTF-8 (abre en Excel en español de México sin
+  configuración),
   mismas columnas y cifras que la pantalla (HU4 esc. 2).
 - Reporte vacío: no se descarga ningún archivo y se informa "No hay registros
   para este periodo" (FR-013, HU4 esc. 3).

@@ -68,8 +68,8 @@ describe('exportación de reportes', () => {
     const contenido = crearContenidoCSV(reporteFinanciero, 'financiero');
 
     expect(contenido.charCodeAt(0)).toBe(0xfeff);
-    expect(contenido).toContain(';');
-    expect(contenido).toContain('"Total recaudado";"850.00"');
+    expect(contenido).toContain('"ID","Cliente","Tipo de membresía"');
+    expect(contenido).toContain('"Total recaudado","850.00"');
     expect(contenido).toContain('"GymAccess"');
   });
 

@@ -115,8 +115,10 @@ Formato: Decisión / Rationale / Alternatives considered.
   `jspdf-autotable` más el módulo `services/exportacion.js`. El PDF se
   construye con encabezado "GymAccess", periodo, las mismas columnas y
   totales que la pantalla (las tablas las dibuja `jspdf-autotable`). El CSV se
-  genera a mano con separador `;` y BOM UTF-8 (compatible con Excel en
-  español) y reproduce exactamente las columnas visibles. No hay endpoint de
+  genera a mano con separador `,` y BOM UTF-8 (compatible con Excel en
+  español de México, cuyo separador de listas es la coma; corregido el
+  2026-11-30: con `;` todo quedaba en una sola columna) y reproduce exactamente
+  las columnas visibles. No hay endpoint de
   exportación: los archivos se arman en el navegador con los datos ya
   autorizados que devolvió el backend (Clarifications Q1, RN-S4-03). Si el
   reporte está vacío no se descarga nada y se muestra la leyenda del spec
