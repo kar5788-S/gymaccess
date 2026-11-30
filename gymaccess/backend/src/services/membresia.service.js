@@ -132,6 +132,7 @@ export async function listarMembresias({ cliente_id, estado, rol } = {}) {
     }
   }
 
+  await membresiaModelo.marcarVencidas();
   const membresias = await membresiaModelo.listar({ cliente_id, estado });
 
   // Principio VI: el entrenador consulta sin importes ni saldos.

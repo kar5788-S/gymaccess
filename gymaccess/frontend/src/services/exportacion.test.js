@@ -108,4 +108,13 @@ describe('exportación de reportes', () => {
     );
     expect(mocks.guardar).not.toHaveBeenCalled();
   });
+
+  it('exporta la fecha del pago en la hora del centro de México', () => {
+    const datos = {
+      ...reporteFinanciero,
+      pagos: [{ ...reporteFinanciero.pagos[0], fecha_pago: '2026-11-30T02:32:21.000Z' }],
+    };
+
+    expect(crearContenidoCSV(datos, 'financiero')).toContain('"2026-11-29 20:32"');
+  });
 });

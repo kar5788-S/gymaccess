@@ -42,7 +42,7 @@ const ETIQUETAS_PERIODOS = [
 
 function formatoValor(clave, valor) {
   if (clave === 'ingresos_periodo') {
-    return `S/ ${Number(valor).toFixed(2)}`;
+    return `$${Number(valor).toFixed(2)}`;
   }
   return String(valor);
 }

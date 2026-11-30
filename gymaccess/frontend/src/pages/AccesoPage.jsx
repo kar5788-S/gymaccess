@@ -7,6 +7,14 @@ import { useAuth } from '../context/AuthContext.jsx';
 import CapturaFacial from '../components/camara/CapturaFacial.jsx';
 import { enviarIntento } from '../services/accesos.api.js';
 
+// El texto sale del motivo del rechazo: el estado almacenado puede no coincidir.
+const MOTIVOS = {
+  sin_membresia: 'el cliente no tiene una membresía vigente.',
+  membresia_vencida: 'la membresía está vencida.',
+  membresia_suspendida: 'la membresía está suspendida.',
+  membresia_cancelada: 'la membresía está cancelada.',
+};
+
 export default function AccesoPage() {
   const { sesion } = useAuth();
   const token = sesion.token;
@@ -86,9 +94,7 @@ export default function AccesoPage() {
               <p>
                 {ultimoIntento.motivo === 'rostro_no_identificado'
                   ? 'No fue posible identificar al cliente. Asegúrese de que esté registrado y repita la captura.'
-                  : `Motivo: ${ultimoIntento.motivo === 'sin_membresia'
-                      ? 'el cliente no tiene una membresía vigente.'
-                      : `membresía ${ultimoIntento.membresia?.estado ?? ultimoIntento.motivo}.`}`}
+                  : `Motivo: ${MOTIVOS[ultimoIntento.motivo] ?? ultimoIntento.motivo}`}
               </p>
               {ultimoIntento.cliente && (
                 <p>

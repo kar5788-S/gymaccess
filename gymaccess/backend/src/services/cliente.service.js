@@ -193,6 +193,7 @@ export async function obtenerMiMembresia(usuarioId) {
     );
   }
 
+  await membresiaModelo.marcarVencidas();
   const membresia = await membresiaModelo.findVigentePorCliente(cliente.id);
   if (!membresia) {
     throw new AppError(
