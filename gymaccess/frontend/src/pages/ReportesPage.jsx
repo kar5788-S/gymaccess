@@ -5,6 +5,7 @@ import {
   obtenerReporteFinanciero,
 } from '../services/reportes.api.js';
 import { exportarCSV, exportarPDF } from '../services/exportacion.js';
+import { formatearFechaHora } from '../utils/fechas.js';
 
 function mesEnCurso() {
   const hoy = new Date();
@@ -174,7 +175,7 @@ export default function ReportesPage() {
                     <td>{pago.id}</td>
                     <td>{pago.cliente ?? '—'}</td>
                     <td>{pago.tipo_membresia ?? '—'}</td>
-                    <td>{pago.fecha_pago}</td>
+                    <td>{formatearFechaHora(pago.fecha_pago)}</td>
                     <td>{moneda(pago.monto)}</td>
                     <td>{pago.metodo ?? '—'}</td>
                     <td>{ETIQUETAS_ESTADO[pago.estado] ?? pago.estado}</td>

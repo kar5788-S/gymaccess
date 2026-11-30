@@ -40,6 +40,7 @@ const estado = vi.hoisted(() => ({
     progresos_recientes: 0,
   },
   ultimaLlamada: { totales: 'sin-llamar', panel: null },
+  orden: [],
   entrenadores: [
     { id: 1, usuario_id: 102, nombre: 'Eva Fuerza', estado: 'activo' },
   ],
@@ -48,7 +49,10 @@ const estado = vi.hoisted(() => ({
 }));
 
 vi.mock('../../src/models/dashboard.model.js', () => ({
-  obtenerEstadisticasGenerales: vi.fn(async () => ({ ...estado.vista })),
+  obtenerEstadisticasGenerales: vi.fn(async () => {
+    estado.orden.push('leer');
+    return { ...estado.vista };
+  }),
   obtenerTotalesPeriodo: vi.fn(async (desde) => {
     estado.ultimaLlamada.totales = desde;
     return { ...estado.periodo };
@@ -56,6 +60,12 @@ vi.mock('../../src/models/dashboard.model.js', () => ({
   obtenerPanelEntrenador: vi.fn(async (entrenadorId, desde) => {
     estado.ultimaLlamada.panel = { entrenadorId, desde };
     return { ...estado.panel };
+  }),
+}));
+
+vi.mock('../../src/models/membresia.model.js', () => ({
+  marcarVencidas: vi.fn(async () => {
+    estado.orden.push('marcar');
   }),
 }));
 
@@ -109,6 +119,16 @@ const miDashboard = (consulta = '') =>
 
 beforeEach(() => {
   estado.ultimaLlamada = { totales: 'sin-llamar', panel: null };
+  estado.orden = [];
+});
+
+describe('membresías vencidas en el dashboard', () => {
+  it('marca las vencidas antes de leer los indicadores (R-20)', async () => {
+    const res = await dashboard();
+
+    expect(res.status).toBe(200);
+    expect(estado.orden).toEqual(['marcar', 'leer']);
+  });
 });
 
 const INDICADORES_ADMIN = [

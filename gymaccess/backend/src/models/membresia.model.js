@@ -42,6 +42,16 @@ export async function findById(id) {
   return filas[0] ?? null;
 }
 
+// R-20: sin tareas programadas; la membresía cuya fecha ya pasó se guarda
+// como `vencida` cuando se consulta. El día del vencimiento sigue vigente.
+export async function marcarVencidas() {
+  const resultado = await ejecutar(
+    `UPDATE membresias SET estado = 'vencida'
+      WHERE estado = 'activa' AND fecha_vencimiento < CURDATE()`
+  );
+  return resultado.affectedRows;
+}
+
 // FR-004: una sola membresía en curso (activa o suspendida) por cliente.
 export async function findEnCursoPorCliente(clienteId) {
   const filas = await consultar(

@@ -7,6 +7,7 @@
 //   `historico` (sin límite inferior) — FR-017.
 
 import * as dashboardModelo from '../models/dashboard.model.js';
+import { marcarVencidas } from '../models/membresia.model.js';
 import { perfilDeEntrenador } from './asignacion.service.js';
 
 // Fecha local en formato AAAA-MM-DD (para comparar con columnas DATE).
@@ -31,6 +32,8 @@ function inicioDePeriodo(periodo) {
 // Panel completo del administrador (GET /api/dashboard).
 export async function obtenerIndicadoresGenerales(periodo = 'mes') {
   const desde = inicioDePeriodo(periodo);
+  // Antes de contar, para que las vencidas por fecha no figuren como activas.
+  await marcarVencidas();
   const [vista, totales] = await Promise.all([
     dashboardModelo.obtenerEstadisticasGenerales(),
     dashboardModelo.obtenerTotalesPeriodo(desde),

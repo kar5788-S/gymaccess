@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { miInformacion } from '../services/clientes.api.js';
 import { listarMisAdeudos, listarMisPagos } from '../services/pagos.api.js';
 import { listarMisAccesos } from '../services/accesos.api.js';
+import { formatearFechaHora } from '../utils/fechas.js';
 
 export default function MiInformacionPage() {
   const { sesion } = useAuth();
@@ -126,7 +127,7 @@ export default function MiInformacionPage() {
           <tbody>
             {pagos.map((p) => (
               <tr key={p.id}>
-                <td>{p.fecha_pago}</td>
+                <td>{formatearFechaHora(p.fecha_pago)}</td>
                 <td>
                   {p.membresia.id} · {p.membresia.tipo}
                 </td>

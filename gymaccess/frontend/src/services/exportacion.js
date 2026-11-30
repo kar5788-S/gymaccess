@@ -1,3 +1,5 @@
+import { formatearFechaHora } from '../utils/fechas.js';
+
 const ETIQUETAS_ESTADO = {
   confirmado: 'Confirmado',
   pendiente: 'Pendiente',
@@ -28,7 +30,7 @@ function filasDetalle(datos, tipo) {
         pago.id,
         pago.cliente ?? '—',
         pago.tipo_membresia ?? '—',
-        pago.fecha_pago,
+        formatearFechaHora(pago.fecha_pago),
         Number(pago.monto).toFixed(2),
         pago.metodo ?? '—',
         ETIQUETAS_ESTADO[pago.estado] ?? pago.estado,

@@ -92,6 +92,7 @@ vi.mock('../../src/models/tipoMembresia.model.js', () => ({
 }));
 
 vi.mock('../../src/models/membresia.model.js', () => ({
+  marcarVencidas: vi.fn(async () => 0),
   crear: vi.fn(async (datos) => {
     const id = estado.membresias.length + 1;
     estado.membresias.push({ id, ...datos });

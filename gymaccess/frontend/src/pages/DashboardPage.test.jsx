@@ -95,4 +95,15 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('Alertas de vencimiento próximo')).toBeNull();
     expect(obtenerDashboard).not.toHaveBeenCalled();
   });
+
+  it('muestra los ingresos en pesos con el signo $', async () => {
+    obtenerDashboard.mockResolvedValue({
+      periodo: 'mes',
+      indicadores: { ...cerosAdmin, ingresos_periodo: 2250 },
+    });
+
+    render(<DashboardPage />);
+
+    expect(await screen.findByText('$2250.00')).toBeTruthy();
+  });
 });

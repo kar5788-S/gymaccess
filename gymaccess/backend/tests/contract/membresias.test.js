@@ -76,6 +76,12 @@ vi.mock('../../src/models/tipoMembresia.model.js', () => ({
 }));
 
 vi.mock('../../src/models/membresia.model.js', () => ({
+  marcarVencidas: vi.fn(async () => {
+    const hoy = new Date().toLocaleDateString('sv-SE');
+    estado.membresias
+      .filter((m) => m.estado === 'activa' && m.fecha_vencimiento < hoy)
+      .forEach((m) => { m.estado = 'vencida'; });
+  }),
   crear: vi.fn(async (datos) => {
     const id = estado.membresias.length + 1;
     estado.membresias.push({ id, ...datos });
@@ -314,5 +320,23 @@ describe('FR-008: sin eliminación física de membresías', () => {
 
     expect(res.status).toBe(404);
     expect(estado.membresias).toHaveLength(1);
+  });
+});
+
+describe('GET /api/membresias con fechas pasadas', () => {
+  it('muestra como vencida una membresía activa cuyo vencimiento ya pasó (R-20)', async () => {
+    estado.membresias = [
+      {
+        id: 1, cliente_id: 1, tipo_membresia_id: 1, fecha_inicio: '2020-01-01',
+        fecha_vencimiento: '2020-01-31', estado: 'activa', precio: 150,
+      },
+    ];
+
+    const res = await request(app)
+      .get('/api/membresias')
+      .set('Authorization', `Bearer ${tokenAdmin()}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.datos[0].estado).toBe('vencida');
   });
 });

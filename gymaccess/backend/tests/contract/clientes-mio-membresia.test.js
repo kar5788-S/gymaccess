@@ -23,6 +23,12 @@ vi.mock('../../src/models/cliente.model.js', () => ({
 }));
 
 vi.mock('../../src/models/membresia.model.js', () => ({
+  marcarVencidas: vi.fn(async () => {
+    const hoy = new Date().toLocaleDateString('sv-SE');
+    estado.membresias
+      .filter((m) => m.estado === 'activa' && m.fecha_vencimiento < hoy)
+      .forEach((m) => { m.estado = 'vencida'; });
+  }),
   crear: vi.fn(async () => 1),
   findById: vi.fn(async () => null),
   findEnCursoPorCliente: vi.fn(async () => null),
@@ -74,7 +80,8 @@ beforeEach(() => {
       tipo: 'Mensual',
       descripcion: '30 días de acceso',
       fecha_inicio: '2026-10-14',
-      fecha_vencimiento: '2026-11-13',
+      // Fecha lejana: la membresía de referencia debe seguir vigente.
+      fecha_vencimiento: '2099-11-13',
       estado: 'activa',
       precio: 150,
     },
@@ -91,7 +98,7 @@ describe('GET /api/clientes/mio/membresia', () => {
     expect(res.body.datos).toEqual({
       tipo: { id: 1, nombre: 'Mensual', descripcion: '30 días de acceso' },
       fecha_inicio: '2026-10-14',
-      fecha_vencimiento: '2026-11-13',
+      fecha_vencimiento: '2099-11-13',
       estado: 'activa',
     });
     // Solo lectura de estado y fechas: sin importes (FR-024).
@@ -112,6 +119,16 @@ describe('GET /api/clientes/mio/membresia', () => {
       estado: 'vencida',
       fecha_vencimiento: '2026-09-13',
     });
+  });
+
+  it('muestra vencida una membresía que seguía activa con la fecha pasada', async () => {
+    estado.membresias[0].fecha_vencimiento = '2020-01-31';
+
+    const res = await request(app)
+      .get('/api/clientes/mio/membresia')
+      .set('Authorization', `Bearer ${tokenCliente()}`);
+
+    expect(res.body.datos.estado).toBe('vencida');
   });
 
   it('responde 404 si el cliente no tiene membresía', async () => {

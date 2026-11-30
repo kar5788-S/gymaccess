@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { listarAdeudos, listarPagos, registrarPago } from '../services/pagos.api.js';
 import { listarClientes } from '../services/clientes.api.js';
 import { listarMembresias } from '../services/membresias.api.js';
+import { formatearFechaHora } from '../utils/fechas.js';
 
 const VACIO = { cliente_id: '', membresia_id: '', monto: '' };
 
@@ -188,7 +189,7 @@ export default function PagosPage() {
                 {p.membresia.id} · {p.membresia.tipo}
               </td>
               <td>${p.monto.toFixed(2)}</td>
-              <td>{p.fecha_pago}</td>
+              <td>{formatearFechaHora(p.fecha_pago)}</td>
               <td>{p.metodo}</td>
             </tr>
           ))}
