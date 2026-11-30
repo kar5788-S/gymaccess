@@ -113,7 +113,8 @@ export function crearContenidoCSV(datos, tipo) {
       ])
     );
   }
-  return `\uFEFF${filas.map((fila) => fila.map(citarCSV).join(';')).join('\r\n')}`;
+  // La coma es el separador de listas en la configuraci\u00F3n regional es-MX.
+  return `\uFEFF${filas.map((fila) => fila.map(citarCSV).join(',')).join('\r\n')}`;
 }
 
 function descargar(contenido, tipoMime, nombre) {
