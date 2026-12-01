@@ -51,13 +51,17 @@ export default function CapturaFacial({ onDescriptor, textoBoton = 'Capturar ros
 
   return (
     <div className="camara tarjeta">
-      <video
-        ref={videoRef}
-        autoPlay
-        muted
-        playsInline
-        aria-label="Vista previa de la cámara"
-      />
+      <div className={enCurso ? 'visor escaneando' : lista ? 'visor activo' : 'visor'}>
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          playsInline
+          aria-label="Vista previa de la cámara"
+        />
+        <span className="visor-marco" aria-hidden="true" />
+        <span className="visor-barrido" aria-hidden="true" />
+      </div>
 
       {cuadro && (
         <figure>

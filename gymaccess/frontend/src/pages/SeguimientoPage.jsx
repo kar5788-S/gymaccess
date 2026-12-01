@@ -5,6 +5,8 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { datosPersona } from '../utils/personas.js';
+import Insignia from '../components/Insignia.jsx';
 import {
   crearObjetivo,
   listarObjetivos,
@@ -226,11 +228,17 @@ export default function SeguimientoPage() {
           {objetivos.map((objetivo) => (
             <tr key={objetivo.id}>
               <td>{objetivo.id}</td>
-              <td>{objetivo.cliente}</td>
+              <td>
+                <span className="persona" {...datosPersona(objetivo.cliente)}>
+                  {objetivo.cliente}
+                </span>
+              </td>
               <td>{objetivo.descripcion}</td>
               <td>{objetivo.meta || '—'}</td>
-              <td>{objetivo.fecha_limite ?? '—'}</td>
-              <td>{objetivo.estado}</td>
+              <td className="fecha">{objetivo.fecha_limite ?? '—'}</td>
+              <td>
+                <Insignia valor={objetivo.estado} />
+              </td>
               <td className="acciones">
                 <button
                   type="button"
@@ -374,8 +382,12 @@ export default function SeguimientoPage() {
           )}
           {progresos.map((progreso) => (
             <tr key={progreso.id}>
-              <td>{progreso.fecha}</td>
-              <td>{progreso.cliente}</td>
+              <td className="fecha">{progreso.fecha}</td>
+              <td>
+                <span className="persona" {...datosPersona(progreso.cliente)}>
+                  {progreso.cliente}
+                </span>
+              </td>
               <td>{progreso.objetivo ?? '—'}</td>
               <td>{progreso.peso ?? '—'}</td>
               <td>{progreso.medidas ?? '—'}</td>

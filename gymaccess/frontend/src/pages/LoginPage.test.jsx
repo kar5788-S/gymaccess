@@ -78,4 +78,16 @@ describe('LoginPage', () => {
       expect(localStorage.getItem('gym_sesion')).toContain('token-de-prueba');
     });
   });
+
+  it('permite ver la contraseña y volver a ocultarla', () => {
+    renderLogin();
+    const campo = screen.getByLabelText('Contraseña');
+    expect(campo).toHaveAttribute('type', 'password');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar contraseña' }));
+    expect(campo).toHaveAttribute('type', 'text');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar contraseña' }));
+    expect(campo).toHaveAttribute('type', 'password');
+  });
 });

@@ -4,14 +4,8 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import Insignia from '../components/Insignia.jsx';
 import { obtenerMiMembresia } from '../services/clientes.api.js';
-
-const ETIQUETAS_ESTADO = {
-  activa: '✅ Activa',
-  vencida: '⏰ Vencida',
-  suspendida: '⛔ Suspendida',
-  cancelada: '🚫 Cancelada',
-};
 
 export default function MiMembresiaPage() {
   const { sesion } = useAuth();
@@ -56,7 +50,7 @@ export default function MiMembresiaPage() {
           )}
           <p>
             <strong>Estado:</strong>{' '}
-            {ETIQUETAS_ESTADO[membresia.estado] ?? membresia.estado}
+            <Insignia valor={membresia.estado} />
           </p>
           <p>
             <strong>Fecha de inicio:</strong> {membresia.fecha_inicio}

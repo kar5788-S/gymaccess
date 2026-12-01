@@ -89,7 +89,7 @@ describe('DashboardPage', () => {
     render(<DashboardPage />);
 
     expect(await screen.findByText('Panel de mi carga')).toBeTruthy();
-    expect(screen.getByText('Clientes en mi carga')).toBeTruthy();
+    expect(await screen.findByText('Clientes en mi carga')).toBeTruthy();
     expect(screen.queryByText('Ingresos del periodo')).toBeNull();
     expect(screen.queryByText('Pagos del periodo')).toBeNull();
     expect(screen.queryByText('Alertas de vencimiento próximo')).toBeNull();
@@ -105,5 +105,15 @@ describe('DashboardPage', () => {
     render(<DashboardPage />);
 
     expect(await screen.findByText('$2250.00')).toBeTruthy();
+  });
+
+  it('agrupa los indicadores del administrador por tema', async () => {
+    obtenerDashboard.mockResolvedValue({ periodo: 'mes', indicadores: cerosAdmin });
+
+    render(<DashboardPage />);
+
+    for (const titulo of ['Clientes y membresías', 'Ingresos y accesos', 'Entrenamiento']) {
+      expect(await screen.findByRole('heading', { name: titulo })).toBeTruthy();
+    }
   });
 });

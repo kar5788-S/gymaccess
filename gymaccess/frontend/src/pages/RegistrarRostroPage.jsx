@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import CapturaFacial from '../components/camara/CapturaFacial.jsx';
+import { formatearSiEsIso } from '../utils/fechas.js';
 import CasillaConsentimiento from '../components/CasillaConsentimiento.jsx';
 import { listarClientes } from '../services/clientes.api.js';
 import { estadoRostro, registrarRostro } from '../services/rostros.api.js';
@@ -181,17 +182,17 @@ export default function RegistrarRostroPage() {
       </form>
 
       {infoRostro && (
-        <p className={infoRostro.registrado ? 'aviso' : 'exito'}>
+        <p className={infoRostro.registrado ? 'aviso' : 'ayuda'}>
           {infoRostro.registrado
-            ? `Este cliente ya cuenta con información facial (registrada el ${infoRostro.fecha_registro}). Una nueva captura la reemplazará.`
+            ? `Este cliente ya cuenta con información facial (registrada el ${formatearSiEsIso(infoRostro.fecha_registro)}). Una nueva captura la reemplazará.`
             : 'Este cliente todavía no tiene información facial registrada.'}
         </p>
       )}
 
       {biometrico && vigente && (
-        <p className="exito">
+        <p className="ayuda">
           Consentimiento biométrico vigente: versión {biometrico.version ?? '—'}, registrado el{' '}
-          {biometrico.fecha ?? '—'}.
+          {formatearSiEsIso(biometrico.fecha)}.
         </p>
       )}
 
@@ -204,7 +205,12 @@ export default function RegistrarRostroPage() {
             recargar={recargarAviso}
           />
           {infoRostro?.registrado && aceptacion.acepta && (
-            <button type="button" onClick={registrarSinCapturar} disabled={guardando}>
+            <button
+              type="button"
+              className="principal"
+              onClick={registrarSinCapturar}
+              disabled={guardando}
+            >
               Registrar consentimiento sin capturar
             </button>
           )}
@@ -221,7 +227,7 @@ export default function RegistrarRostroPage() {
             Descriptor capturado: <strong>128 valores</strong> — listo para
             guardar.
           </p>
-          <button type="button" onClick={guardar} disabled={guardando}>
+          <button type="button" className="principal" onClick={guardar} disabled={guardando}>
             {guardando ? 'Guardando…' : 'Guardar información facial'}
           </button>
         </div>

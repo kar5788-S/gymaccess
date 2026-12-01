@@ -27,7 +27,13 @@ Thumbs.db
 Desktop.ini
 $RECYCLE.BIN/
 
+# Entregables para Drive: incluyen nombres del equipo y no van al repositorio público
+docs/entregables/
+
 # Respaldos de la base de datos (Sprint 6): contienen datos sensibles
 respaldos/
 gymaccess-*.sql*
 gymaccess-*.json
+
+# Capturas de pruebas: contienen datos personales y no van al repositorio público
+docs/pruebas/evidencias/Capturas de pruebas/

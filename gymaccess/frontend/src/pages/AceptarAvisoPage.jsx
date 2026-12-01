@@ -49,7 +49,12 @@ export default function AceptarAvisoPage() {
           </p>
         )}
         <div className="acciones">
-          <button type="button" onClick={aceptar} disabled={!aceptacion.acepta || enviando}>
+          <button
+            type="button"
+            className="principal"
+            onClick={aceptar}
+            disabled={!aceptacion.acepta || enviando}
+          >
             {enviando ? 'Guardando…' : 'Aceptar y continuar'}
           </button>
           <button type="button" className="accion" onClick={cerrar}>

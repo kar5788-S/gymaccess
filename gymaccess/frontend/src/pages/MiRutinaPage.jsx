@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import Insignia from '../components/Insignia.jsx';
 import { obtenerMiRutina, obtenerMiProgreso } from '../services/clientes.api.js';
 
 function progresoValor(valor, sufijo = '') {
@@ -58,7 +59,7 @@ export default function MiRutinaPage() {
       {rutina && (
         <div className="tarjeta">
           <h3>
-            {rutina.nombre} <span className="estado">{rutina.estado}</span>
+            {rutina.nombre} <Insignia valor={rutina.estado} />
           </h3>
           <p>
             Entrenador responsable: <strong>{rutina.entrenador ?? '—'}</strong>
@@ -113,8 +114,10 @@ export default function MiRutinaPage() {
             <tr key={objetivo.id}>
               <td>{objetivo.descripcion}</td>
               <td>{objetivo.meta || '—'}</td>
-              <td>{objetivo.fecha_limite ?? '—'}</td>
-              <td>{objetivo.estado}</td>
+              <td className="fecha">{objetivo.fecha_limite ?? '—'}</td>
+              <td>
+                <Insignia valor={objetivo.estado} />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -139,7 +142,7 @@ export default function MiRutinaPage() {
           )}
           {progresos.map((progreso) => (
             <tr key={progreso.id}>
-              <td>{progreso.fecha}</td>
+              <td className="fecha">{progreso.fecha}</td>
               <td>{progreso.peso === null ? '—' : `${progreso.peso} kg`}</td>
               <td>{progreso.medidas ?? '—'}</td>
               <td>{progreso.marca ?? '—'}</td>

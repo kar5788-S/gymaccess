@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { obtenerAlertasVencimiento } from '../services/reportes.api.js';
+import { datosPersona } from '../utils/personas.js';
 
 export default function AlertasVencimiento({ token }) {
   const [alertas, setAlertas] = useState([]);
@@ -37,7 +38,9 @@ export default function AlertasVencimiento({ token }) {
         <ul className="lista-alertas">
           {alertas.map((alerta) => (
             <li className="alerta-vencimiento" key={alerta.cliente_id}>
-              <strong>{alerta.cliente}</strong>
+              <strong className="persona" {...datosPersona(alerta.cliente)}>
+                {alerta.cliente}
+              </strong>
               <span>{alerta.tipo_membresia}</span>
               <span>
                 {alerta.dias_restantes === 0

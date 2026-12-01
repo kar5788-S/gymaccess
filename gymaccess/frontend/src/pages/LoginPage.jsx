@@ -1,16 +1,25 @@
 // T020 [US1] Página de inicio de sesión (US1-1, US1-2).
 // Muestra un mensaje de error claro sin detalles internos (FR-002).
-// Rediseño "Dark Fitness Luxury": split-screen 50/50 con hero
-// minimalista a la izquierda y el formulario a la derecha.
+// Dos columnas: presentación animada a la izquierda y formulario a la derecha.
 
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { iniciarSesion } from '../services/auth.api.js';
+import Marca from '../components/Marca.jsx';
+import Icono from '../components/Icono.jsx';
+import EscenaFacial from '../components/EscenaFacial.jsx';
+
+const VENTAJAS = [
+  ['acceso', 'Reconocimiento facial'],
+  ['membresias', 'Membresías y pagos'],
+  ['entrenamiento', 'Rutinas y seguimiento'],
+];
 
 export default function LoginPage() {
   const { iniciar } = useAuth();
   const [email, setEmail] = useState('');
   const [contrasena, setContrasena] = useState('');
+  const [visible, setVisible] = useState(false);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
 
@@ -30,37 +39,33 @@ export default function LoginPage() {
 
   return (
     <div className="pagina-login">
-      {/* Lado izquierdo: hero minimalista del producto. */}
+      {/* Lado izquierdo: presentación del producto. */}
       <aside className="login-hero" aria-hidden="true">
         <div className="login-hero-contenido">
-          <p className="login-hero-marca">
-            GYM<span>ACCESS</span>
-          </p>
-          <h2 className="login-hero-titulo">Controla quién entra, sin filas</h2>
+          <Marca animada className="marca-grande" />
+          <h2 className="login-hero-titulo">
+            Controla quién entra, <em>sin filas</em>
+          </h2>
           <p className="login-hero-texto">
             Acceso por reconocimiento facial, membresías al día y control
             operativo del gimnasio en un solo lugar.
           </p>
+          <EscenaFacial />
           <ul className="login-hero-lista">
-            <li>
-              <span className="login-hero-punto" />
-              Reconocimiento facial en tiempo real
-            </li>
-            <li>
-              <span className="login-hero-punto" />
-              Membresías y pagos siempre visibles
-            </li>
-            <li>
-              <span className="login-hero-punto" />
-              Entrenadores, rutinas y seguimiento
-            </li>
+            {VENTAJAS.map(([icono, texto]) => (
+              <li key={icono}>
+                <Icono nombre={icono} />
+                {texto}
+              </li>
+            ))}
           </ul>
         </div>
       </aside>
 
-      {/* Lado derecho: formulario centrado sobre fondo oscuro traslúcido. */}
+      {/* Lado derecho: formulario. */}
       <main className="login-panel">
         <form className="tarjeta login-formulario" onSubmit={enviar}>
+          <img className="login-icono" src="/marca/icono.svg" alt="GymAccess" />
           <h1>Sistema de Gestión para Gimnasio</h1>
           <p className="subtitulo">Inicie sesión para continuar</p>
 
@@ -70,19 +75,30 @@ export default function LoginPage() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            placeholder="nombre@correo.com"
             required
             autoComplete="username"
           />
 
           <label htmlFor="contrasena">Contraseña</label>
-          <input
-            id="contrasena"
-            type="password"
-            value={contrasena}
-            onChange={(e) => setContrasena(e.target.value)}
-            required
-            autoComplete="current-password"
-          />
+          <div className="campo-contrasena">
+            <input
+              id="contrasena"
+              type={visible ? 'text' : 'password'}
+              value={contrasena}
+              onChange={(e) => setContrasena(e.target.value)}
+              required
+              autoComplete="current-password"
+            />
+            <button
+              type="button"
+              className="ver-contrasena"
+              onClick={() => setVisible((v) => !v)}
+              aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            >
+              <Icono nombre={visible ? 'ojoCerrado' : 'ojo'} />
+            </button>
+          </div>
 
           {error && (
             <p className="error" role="alert">

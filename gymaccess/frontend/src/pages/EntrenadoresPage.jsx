@@ -10,6 +10,8 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { datosPersona } from '../utils/personas.js';
+import Insignia from '../components/Insignia.jsx';
 import {
   crearEntrenador,
   listarConCarga,
@@ -50,12 +52,24 @@ function TablaCarga({ clientes, vacio }) {
         {clientes.map((cliente) => (
           <tr key={cliente.id}>
             <td>{cliente.id}</td>
-            <td>{cliente.nombre_completo}</td>
+            <td>
+              <span className="persona" {...datosPersona(cliente.nombre_completo)}>
+                {cliente.nombre_completo}
+              </span>
+            </td>
             <td>{cliente.correo || '—'}</td>
             <td>{cliente.telefono || '—'}</td>
-            <td>{cliente.estado}</td>
-            <td>{cliente.membresia?.estado ?? 'Sin membresía'}</td>
-            <td>{cliente.membresia?.fecha_vencimiento ?? '—'}</td>
+            <td>
+              <Insignia valor={cliente.estado} />
+            </td>
+            <td>
+              {cliente.membresia ? (
+                <Insignia valor={cliente.membresia.estado} />
+              ) : (
+                'Sin membresía'
+              )}
+            </td>
+            <td className="fecha">{cliente.membresia?.fecha_vencimiento ?? '—'}</td>
           </tr>
         ))}
       </tbody>
@@ -295,10 +309,16 @@ export default function EntrenadoresPage() {
             <tr key={ent.id}>
               <td>{ent.id}</td>
               <td>{ent.usuario?.email ?? '—'}</td>
-              <td>{ent.nombre}</td>
+              <td>
+                <span className="persona" {...datosPersona(ent.nombre)}>
+                  {ent.nombre}
+                </span>
+              </td>
               <td>{ent.telefono || '—'}</td>
               <td>{ent.especialidad || '—'}</td>
-              <td>{ent.estado}</td>
+              <td>
+                <Insignia valor={ent.estado} />
+              </td>
               <td>{ent.clientes_asignados ?? 0}</td>
               <td className="acciones">
                 <button type="button" className="accion" onClick={() => verCarga(ent)}>
@@ -316,7 +336,7 @@ export default function EntrenadoresPage() {
                     {ent.estado === 'activo' ? (
                       <button
                         type="button"
-                        className="accion"
+                        className="accion peligro"
                         onClick={() => cambiarEstado(ent, 'inactivo')}
                       >
                         Dar de baja

@@ -2,7 +2,7 @@
 // si se indican roles, muestra un aviso sin navegación interna — la
 // autoridad real de autorización sigue siendo el servidor (FR-003).
 
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function ProtectedRoute({ roles, children }) {
@@ -17,6 +17,9 @@ export default function ProtectedRoute({ roles, children }) {
         <p className="aviso" role="alert">
           No tiene permisos para acceder a esta sección.
         </p>
+        <Link className="boton-enlace" to="/">
+          Volver al inicio
+        </Link>
       </section>
     );
   }

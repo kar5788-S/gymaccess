@@ -9,6 +9,7 @@
 export const MODULOS = [
   {
     clave: 'dashboard',
+    descripcion: 'Cifras del periodo y alertas',
     etiqueta: 'Dashboard',
     ruta: '/dashboard',
     icono: 'resumen',
@@ -16,6 +17,7 @@ export const MODULOS = [
   },
   {
     clave: 'clients',
+    descripcion: 'Buscar y registrar personas',
     etiqueta: 'Clientes',
     ruta: '/clients',
     icono: 'clientes',
@@ -23,6 +25,7 @@ export const MODULOS = [
   },
   {
     clave: 'memberships',
+    descripcion: 'Asignar, renovar y revisar planes',
     etiqueta: 'Membresías',
     ruta: '/memberships',
     icono: 'membresias',
@@ -30,6 +33,7 @@ export const MODULOS = [
   },
   {
     clave: 'payments',
+    descripcion: 'Cobrar y consultar adeudos',
     etiqueta: 'Pagos',
     ruta: '/payments',
     icono: 'pagos',
@@ -37,6 +41,7 @@ export const MODULOS = [
   },
   {
     clave: 'access',
+    descripcion: 'Entradas al gimnasio',
     etiqueta: 'Acceso',
     ruta: '/access',
     icono: 'acceso',
@@ -44,6 +49,7 @@ export const MODULOS = [
   },
   {
     clave: 'training',
+    descripcion: 'Entrenadores, rutinas y avances',
     etiqueta: 'Entrenamiento',
     ruta: '/training',
     icono: 'entrenamiento',
@@ -51,6 +57,7 @@ export const MODULOS = [
   },
   {
     clave: 'reports',
+    descripcion: 'Ingresos y accesos en PDF o Excel',
     etiqueta: 'Reportes',
     ruta: '/reports',
     icono: 'reportes',
@@ -58,6 +65,7 @@ export const MODULOS = [
   },
   {
     clave: 'users',
+    descripcion: 'Cuentas y roles del sistema',
     etiqueta: 'Usuarios',
     ruta: '/users',
     icono: 'usuarios',
@@ -65,6 +73,7 @@ export const MODULOS = [
   },
   {
     clave: 'me-membership',
+    descripcion: 'Plan, estado y vencimiento',
     etiqueta: 'Mi membresía',
     ruta: '/me/membership',
     icono: 'membresias',
@@ -72,6 +81,7 @@ export const MODULOS = [
   },
   {
     clave: 'me-routine',
+    descripcion: 'Ejercicios, objetivos y avances',
     etiqueta: 'Mi rutina',
     ruta: '/me/routine',
     icono: 'entrenamiento',
@@ -79,12 +89,20 @@ export const MODULOS = [
   },
   {
     clave: 'me-info',
+    descripcion: 'Datos, pagos y accesos',
     etiqueta: 'Mi información',
     ruta: '/me/info',
     icono: 'clientes',
     roles: ['cliente'],
   },
 ];
+
+// Primera pantalla del módulo que el rol puede abrir. Evita enlaces que
+// terminan en «no tiene permisos» (por ejemplo, el entrenador en «Acceso»).
+export function destinoModulo(modulo, rol) {
+  const primera = SUBVISTAS[modulo.ruta]?.find((s) => s.roles.includes(rol));
+  return primera?.ruta ?? modulo.ruta;
+}
 
 // Subvistas por módulo (pestañas secundarias bajo el navbar).
 // Los roles replican la matriz de VISTAS del App original.
