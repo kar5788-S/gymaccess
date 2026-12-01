@@ -12,6 +12,12 @@ const FORMATO = new Intl.DateTimeFormat('en-CA', {
 
 const SOLO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
+// Formatea solo las fechas técnicas (ISO, con «T»); el resto ya llega legible.
+export function formatearSiEsIso(valor) {
+  if (!valor) return '—';
+  return /^\d{4}-\d{2}-\d{2}T/.test(valor) ? formatearFechaHora(valor) : valor;
+}
+
 // Devuelve 'AAAA-MM-DD HH:mm'. Una fecha sin hora se deja igual, porque
 // interpretarla como UTC la movería al día anterior.
 export function formatearFechaHora(valor) {

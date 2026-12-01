@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { datosPersona } from '../utils/personas.js';
 import { listarClientes } from '../services/clientes.api.js';
 
 export default function ClientesPage() {
@@ -83,7 +84,11 @@ export default function ClientesPage() {
           {clientes.map((c) => (
             <tr key={c.id}>
               <td>{c.id}</td>
-              <td>{c.nombre_completo}</td>
+              <td>
+                <span className="persona" {...datosPersona(c.nombre_completo)}>
+                  {c.nombre_completo}
+                </span>
+              </td>
               <td>{c.telefono || '—'}</td>
               <td>{c.correo || '—'}</td>
               {conNotas && <td>{c.notas || '—'}</td>}

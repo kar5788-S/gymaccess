@@ -4,6 +4,8 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { datosPersona } from '../utils/personas.js';
+import Insignia from '../components/Insignia.jsx';
 import {
   asignarMembresia,
   cambiarEstadoMembresia,
@@ -23,6 +25,8 @@ const VACIO = {
 export default function MembresiasPage() {
   const { sesion } = useAuth();
   const token = sesion.token;
+  // PUT /api/membresias/:id/estado es exclusivo del administrador.
+  const puedeCambiarEstado = sesion.usuario.rol === 'administrador';
 
   const [membresias, setMembresias] = useState([]);
   const [clientes, setClientes] = useState([]);
@@ -242,7 +246,9 @@ export default function MembresiasPage() {
             >
               <td>{m.id}</td>
               <td>
-                {m.cliente.nombre}
+                <span className="persona" {...datosPersona(m.cliente.nombre)}>
+                  {m.cliente.nombre}
+                </span>
                 {alerta && (
                   <span className="alerta-vencimiento-inline">
                     {alerta.dias_restantes === 0
@@ -254,9 +260,11 @@ export default function MembresiasPage() {
                 )}
               </td>
               <td>{m.tipo.nombre}</td>
-              <td>{m.fecha_inicio}</td>
-              <td>{m.fecha_vencimiento}</td>
-              <td>{m.estado}</td>
+              <td className="fecha">{m.fecha_inicio}</td>
+              <td className="fecha">{m.fecha_vencimiento}</td>
+              <td>
+                <Insignia valor={m.estado} />
+              </td>
               <td>
                 {m.saldo_pendiente !== undefined
                   ? `$${Number(m.saldo_pendiente).toFixed(2)}`
@@ -272,7 +280,7 @@ export default function MembresiasPage() {
                     Renovar
                   </button>
                 )}
-                {m.estado === 'activa' && (
+                {puedeCambiarEstado && m.estado === 'activa' && (
                   <button
                     type="button"
                     className="accion"
@@ -281,16 +289,16 @@ export default function MembresiasPage() {
                     Suspender
                   </button>
                 )}
-                {(m.estado === 'activa' || m.estado === 'vencida') && (
+                {puedeCambiarEstado && (m.estado === 'activa' || m.estado === 'vencida') && (
                   <button
                     type="button"
-                    className="accion"
+                    className="accion peligro"
                     onClick={() => confirmar('cancelada', m)}
                   >
                     Cancelar
                   </button>
                 )}
-                {m.estado === 'suspendida' && (
+                {puedeCambiarEstado && m.estado === 'suspendida' && (
                   <button
                     type="button"
                     className="accion"

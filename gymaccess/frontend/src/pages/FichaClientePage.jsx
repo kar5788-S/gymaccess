@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { datosPersona } from '../utils/personas.js';
+import Insignia from '../components/Insignia.jsx';
 import CasillaConsentimiento from '../components/CasillaConsentimiento.jsx';
 import { obtenerCliente } from '../services/clientes.api.js';
 import {
@@ -11,6 +13,7 @@ import {
   registrarConsentimiento,
   revocarBiometrico,
 } from '../services/privacidad.api.js';
+import { formatearSiEsIso } from '../utils/fechas.js';
 
 const TIPOS = {
   datos_personales: 'Datos personales',
@@ -49,7 +52,7 @@ function HistorialConsentimientos({ eventos, error }) {
           <tbody>
             {eventos.map((e) => (
               <tr key={e.id}>
-                <td>{e.fecha}</td>
+                <td className="fecha">{formatearSiEsIso(e.fecha)}</td>
                 <td>{TIPOS[e.tipo]}</td>
                 <td>{EVENTOS[e.evento]}</td>
                 <td>{e.version ?? '—'}</td>
@@ -164,7 +167,9 @@ export default function FichaClientePage() {
       <h2>Ficha del cliente</h2>
 
       <div className="tarjeta">
-        <h3>{cliente.nombre_completo}</h3>
+        <h3 className="persona persona-grande" {...datosPersona(cliente.nombre_completo)}>
+          {cliente.nombre_completo}
+        </h3>
         <p>Teléfono: {cliente.telefono || '—'}</p>
         <p>Correo: {cliente.correo || '—'}</p>
         <p>Información facial: {estados.rostro_registrado ? 'registrada' : 'sin registrar'}</p>
@@ -183,9 +188,11 @@ export default function FichaClientePage() {
           {estados.consentimientos.map((c) => (
             <tr key={c.tipo}>
               <td>{TIPOS[c.tipo]}</td>
-              <td>{ESTADOS[c.estado]}</td>
+              <td>
+                <Insignia valor={c.estado}>{ESTADOS[c.estado]}</Insignia>
+              </td>
               <td>{c.version ?? '—'}</td>
-              <td>{c.fecha ?? '—'}</td>
+              <td className="fecha">{formatearSiEsIso(c.fecha)}</td>
             </tr>
           ))}
         </tbody>
@@ -198,7 +205,12 @@ export default function FichaClientePage() {
             Registre la aceptación sobre la versión vigente.
           </p>
           <CasillaConsentimiento onCambio={setAceptacion} recargar={recargarAviso} />
-          <button type="button" onClick={aceptarDatosPersonales} disabled={!aceptacion.acepta}>
+          <button
+            type="button"
+            className="principal"
+            onClick={aceptarDatosPersonales}
+            disabled={!aceptacion.acepta}
+          >
             Registrar aceptación
           </button>
         </div>
@@ -214,7 +226,7 @@ export default function FichaClientePage() {
       )}
 
       {puedeRevocar && !confirmando && (
-        <button type="button" onClick={() => setConfirmando(true)}>
+        <button type="button" className="peligro" onClick={() => setConfirmando(true)}>
           Revocar consentimiento biométrico
         </button>
       )}
@@ -228,7 +240,7 @@ export default function FichaClientePage() {
             membresías y accesos se conservan.
           </p>
           <div className="acciones">
-            <button type="button" onClick={revocar} disabled={revocando}>
+            <button type="button" className="peligro" onClick={revocar} disabled={revocando}>
               {revocando ? 'Revocando…' : 'Confirmar revocación'}
             </button>
             <button

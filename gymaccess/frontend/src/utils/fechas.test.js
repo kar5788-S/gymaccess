@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatearFechaHora } from './fechas.js';
+import { formatearFechaHora, formatearSiEsIso } from './fechas.js';
 
 describe('formatearFechaHora', () => {
   it('convierte un instante UTC a la hora del centro de México', () => {
@@ -16,5 +16,16 @@ describe('formatearFechaHora', () => {
 
   it('devuelve el texto original si no es una fecha', () => {
     expect(formatearFechaHora('ayer')).toBe('ayer');
+  });
+});
+
+describe('formatearSiEsIso', () => {
+  it('convierte una fecha técnica a la hora del centro de México', () => {
+    expect(formatearSiEsIso('2026-11-30T02:27:39.000Z')).toBe('2026-11-29 20:27');
+  });
+
+  it('deja igual lo que ya es legible y marca con un guion lo vacío', () => {
+    expect(formatearSiEsIso('2026-11-26 10:00:00')).toBe('2026-11-26 10:00:00');
+    expect(formatearSiEsIso(null)).toBe('—');
   });
 });

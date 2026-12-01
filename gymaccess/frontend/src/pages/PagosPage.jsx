@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { datosPersona } from '../utils/personas.js';
 import { listarAdeudos, listarPagos, registrarPago } from '../services/pagos.api.js';
 import { listarClientes } from '../services/clientes.api.js';
 import { listarMembresias } from '../services/membresias.api.js';
@@ -184,12 +185,16 @@ export default function PagosPage() {
           {pagos.map((p) => (
             <tr key={p.id}>
               <td>{p.id}</td>
-              <td>{p.cliente.nombre}</td>
+              <td>
+                <span className="persona" {...datosPersona(p.cliente.nombre)}>
+                  {p.cliente.nombre}
+                </span>
+              </td>
               <td>
                 {p.membresia.id} · {p.membresia.tipo}
               </td>
               <td>${p.monto.toFixed(2)}</td>
-              <td>{formatearFechaHora(p.fecha_pago)}</td>
+              <td className="fecha">{formatearFechaHora(p.fecha_pago)}</td>
               <td>{p.metodo}</td>
             </tr>
           ))}
@@ -201,7 +206,7 @@ export default function PagosPage() {
         <>
           <h3>Adeudos pendientes</h3>
           {adeudos.length === 0 ? (
-            <p className="exito">No hay membresías con saldo pendiente. ✅</p>
+            <p className="ayuda">No hay membresías con saldo pendiente.</p>
           ) : (
             <table className="tabla">
               <thead>
@@ -216,7 +221,11 @@ export default function PagosPage() {
               <tbody>
                 {adeudos.map((a) => (
                   <tr key={a.membresia_id}>
-                    <td>{a.cliente}</td>
+                    <td>
+                      <span className="persona" {...datosPersona(a.cliente)}>
+                        {a.cliente}
+                      </span>
+                    </td>
                     <td>{a.membresia_id}</td>
                     <td>${Number(a.precio).toFixed(2)}</td>
                     <td>${Number(a.pagado).toFixed(2)}</td>

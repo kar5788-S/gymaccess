@@ -4,6 +4,8 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { datosPersona } from '../utils/personas.js';
+import Insignia from '../components/Insignia.jsx';
 import { listarAccesos } from '../services/accesos.api.js';
 
 export default function AccesosPage() {
@@ -114,10 +116,20 @@ export default function AccesosPage() {
             {accesos.map((a) => (
               <tr key={a.id}>
                 <td>{a.id}</td>
-                <td>{a.fecha}</td>
+                <td className="fecha">{a.fecha}</td>
                 <td>{a.hora}</td>
-                <td>{a.cliente ? a.cliente.nombre : '—'}</td>
-                <td>{a.resultado}</td>
+                <td>
+                  {a.cliente ? (
+                    <span className="persona" {...datosPersona(a.cliente.nombre)}>
+                      {a.cliente.nombre}
+                    </span>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+                <td>
+                  <Insignia valor={a.resultado} />
+                </td>
                 <td>{a.motivo ?? '—'}</td>
               </tr>
             ))}

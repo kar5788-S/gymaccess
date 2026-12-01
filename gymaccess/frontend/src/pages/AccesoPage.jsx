@@ -63,10 +63,16 @@ export default function AccesoPage() {
         identifica a clientes registrados y verifica su membresía.
       </p>
 
-      <CapturaFacial
-        onDescriptor={alCapturar}
-        textoBoton="Identificar y autorizar acceso"
-      />
+      <div className="terminal">
+        <CapturaFacial
+          onDescriptor={alCapturar}
+          textoBoton="Identificar y autorizar acceso"
+        />
+
+        <div className="terminal-resultado">
+          {!enviando && !ultimoIntento && !error && (
+            <p className="ayuda">El resultado del intento aparecerá aquí.</p>
+          )}
 
       {enviando && (
         <p className="exito" role="status">
@@ -81,7 +87,7 @@ export default function AccesoPage() {
         >
           {autorizado ? (
             <>
-              <h3>✅ Acceso autorizado</h3>
+              <h3>Acceso autorizado</h3>
               <p>
                 <strong>{ultimoIntento.cliente.nombre}</strong> — membresía{' '}
                 <strong>{ultimoIntento.membresia.estado}</strong>, vence el{' '}
@@ -90,7 +96,7 @@ export default function AccesoPage() {
             </>
           ) : (
             <>
-              <h3>⛔ Acceso rechazado</h3>
+              <h3>Acceso rechazado</h3>
               <p>
                 {ultimoIntento.motivo === 'rostro_no_identificado'
                   ? 'No fue posible identificar al cliente. Asegúrese de que esté registrado y repita la captura.'
@@ -111,6 +117,8 @@ export default function AccesoPage() {
           {error}
         </p>
       )}
+        </div>
+      </div>
 
       <div className="acciones">
         <button type="button" className="accion" onClick={intentarSinCamara} disabled={enviando}>

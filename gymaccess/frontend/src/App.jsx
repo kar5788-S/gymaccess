@@ -36,9 +36,11 @@ import DashboardPage from './pages/DashboardPage.jsx';
 import ReportesPage from './pages/ReportesPage.jsx';
 import AvisoPrivacidadPage from './pages/AvisoPrivacidadPage.jsx';
 import PiePagina from './components/PiePagina.jsx';
+import Icono from './components/Icono.jsx';
+import Marca from './components/Marca.jsx';
 import FichaClientePage from './pages/FichaClientePage.jsx';
 import AceptarAvisoPage from './pages/AceptarAvisoPage.jsx';
-import { MODULOS } from './navigation/rutas.js';
+import { MODULOS, destinoModulo } from './navigation/rutas.js';
 
 // Acceso rápido a los módulos permitidos tras iniciar sesión.
 function Bienvenida() {
@@ -46,16 +48,27 @@ function Bienvenida() {
   const accesos = MODULOS.filter((m) => m.roles.includes(sesion.usuario.rol));
 
   return (
-    <section className="tarjeta">
-      <h2>Bienvenido, {sesion.usuario.nombre}</h2>
-      <p>
-        Seleccione un módulo para comenzar. Las funciones disponibles dependen
-        de su rol: <strong>{sesion.usuario.rol}</strong>.
-      </p>
+    <section className="bienvenida">
+      <div className="bienvenida-cabecera">
+        <img src="/marca/marca-animada.svg" alt="" />
+        <div>
+          <h2>Bienvenido, {sesion.usuario.nombre}</h2>
+          <p>¿Qué desea hacer?</p>
+        </div>
+      </div>
       <div className="acceso-rapido">
         {accesos.map((m) => (
-          <NavLink key={m.clave} to={m.ruta} className="enlace-rapido">
-            {m.etiqueta}
+          <NavLink
+            key={m.clave}
+            to={destinoModulo(m, sesion.usuario.rol)}
+            className="enlace-rapido"
+          >
+            <span className="enlace-icono">
+              <Icono nombre={m.icono} />
+            </span>
+            <strong>{m.etiqueta}</strong>
+            <span className="enlace-texto">{m.descripcion}</span>
+            <Icono nombre="flecha" className="icono flecha" />
           </NavLink>
         ))}
       </div>
@@ -113,7 +126,12 @@ function Aplicacion() {
   const { pathname } = useLocation();
 
   if (cargando) {
-    return <div className="cargando-sesion">Cargando sesión…</div>;
+    return (
+      <div className="cargando-sesion">
+        <Marca animada className="marca-grande" />
+        <p>Cargando sesión…</p>
+      </div>
+    );
   }
 
   const conModulos = Boolean(sesion) && estadoAviso === 'aceptado';
@@ -131,9 +149,12 @@ function Aplicacion() {
   }
 
   return (
-    <div className="aplicacion">
+    <div className={conModulos ? 'aplicacion con-menu' : 'aplicacion'}>
       {conModulos && <Navbar />}
-      <main className="contenido">
+      <main
+        className="contenido"
+        data-modulo={conModulos ? pathname.split('/')[1] || 'inicio' : undefined}
+      >
         {conModulos && <BarraModulo />}
         <Routes>
           <Route path="/login" element={<RutaLogin />} />

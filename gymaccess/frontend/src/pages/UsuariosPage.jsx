@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { datosPersona } from '../utils/personas.js';
 import {
   listarUsuarios,
   crearUsuario,
@@ -144,7 +145,11 @@ export default function UsuariosPage() {
         <tbody>
           {usuarios.map((u) => (
             <tr key={u.id}>
-              <td>{u.nombre}</td>
+              <td>
+                <span className="persona" {...datosPersona(u.nombre)}>
+                  {u.nombre}
+                </span>
+              </td>
               <td>{u.email}</td>
               <td>
                 <select

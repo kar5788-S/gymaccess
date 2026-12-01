@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import Insignia from '../components/Insignia.jsx';
 import { miInformacion } from '../services/clientes.api.js';
 import { listarMisAdeudos, listarMisPagos } from '../services/pagos.api.js';
 import { listarMisAccesos } from '../services/accesos.api.js';
@@ -85,7 +86,7 @@ export default function MiInformacionPage() {
 
       <h3>Mi saldo pendiente</h3>
       {adeudos.length === 0 ? (
-        <p className="exito">No tiene adeudos pendientes. ✅</p>
+        <p className="ayuda">No tiene adeudos pendientes.</p>
       ) : (
         <table className="tabla">
           <thead>
@@ -127,7 +128,7 @@ export default function MiInformacionPage() {
           <tbody>
             {pagos.map((p) => (
               <tr key={p.id}>
-                <td>{formatearFechaHora(p.fecha_pago)}</td>
+                <td className="fecha">{formatearFechaHora(p.fecha_pago)}</td>
                 <td>
                   {p.membresia.id} · {p.membresia.tipo}
                 </td>
@@ -155,9 +156,11 @@ export default function MiInformacionPage() {
           <tbody>
             {accesos.map((a) => (
               <tr key={a.id}>
-                <td>{a.fecha}</td>
+                <td className="fecha">{a.fecha}</td>
                 <td>{a.hora}</td>
-                <td>{a.resultado}</td>
+                <td>
+                  <Insignia valor={a.resultado} />
+                </td>
                 <td>{a.motivo ?? '—'}</td>
               </tr>
             ))}

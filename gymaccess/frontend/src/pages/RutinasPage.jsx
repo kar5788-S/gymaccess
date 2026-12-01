@@ -6,6 +6,8 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { datosPersona } from '../utils/personas.js';
+import Insignia from '../components/Insignia.jsx';
 import {
   listarRutinas,
   crearRutina,
@@ -229,7 +231,7 @@ export default function RutinasPage() {
 
                 <button
                   type="button"
-                  className="accion"
+                  className="accion peligro"
                   onClick={() => quitarEjercicio(indice)}
                 >
                   Quitar ejercicio
@@ -294,10 +296,16 @@ export default function RutinasPage() {
           {rutinas.map((rutina) => (
             <tr key={rutina.id}>
               <td>{rutina.id}</td>
-              <td>{rutina.cliente}</td>
+              <td>
+                <span className="persona" {...datosPersona(rutina.cliente)}>
+                  {rutina.cliente}
+                </span>
+              </td>
               <td>{rutina.entrenador}</td>
               <td>{rutina.nombre}</td>
-              <td>{rutina.estado}</td>
+              <td>
+                <Insignia valor={rutina.estado} />
+              </td>
               {!soloLectura && (
                 <td className="acciones">
                   <button type="button" className="accion" onClick={() => editar(rutina)}>
